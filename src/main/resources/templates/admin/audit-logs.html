@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('監査ログ')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container">
+	<h1>監査ログ</h1>
+
+	<form th:action="@{/admin/audit-logs}" method="get" class="filter">
+		<label>社員ID <input type="text" name="code" th:value="${code}"></label>
+		<label>操作
+			<select name="action">
+				<option value="">すべて</option>
+				<option th:each="a : ${actions}" th:value="${a}" th:text="${a.label}"
+				        th:selected="${a == action}">ログイン</option>
+			</select>
+		</label>
+		<button type="submit" class="btn btn-small">絞り込み</button>
+	</form>
+
+	<table class="table">
+		<thead>
+		<tr>
+			<th>日時</th>
+			<th>社員ID</th>
+			<th>操作</th>
+			<th>結果</th>
+			<th>内容</th>
+			<th>IPアドレス</th>
+			<th>ブラウザ</th>
+		</tr>
+		</thead>
+		<tbody>
+		<tr th:each="log : ${logs.content}">
+			<td th:text="${#temporals.format(log.occurredAt, 'yyyy/MM/dd HH:mm:ss')}">2026/12/01 09:00:00</td>
+			<td th:text="${log.attemptedEmployeeCode}">A001</td>
+			<td th:text="${log.action.label}">ログイン</td>
+			<td th:text="${log.result.label}" th:classappend="${log.result.name() == 'FAILURE'} ? 'text-danger'">成功</td>
+			<td th:text="${log.detail}"></td>
+			<td th:text="${log.ipAddress}">127.0.0.1</td>
+			<td class="ua" th:text="${log.userAgent}" th:title="${log.userAgent}"></td>
+		</tr>
+		<tr th:if="${logs.empty}">
+			<td colspan="7">該当するログはありません</td>
+		</tr>
+		</tbody>
+	</table>
+
+	<nav class="pager" th:if="${logs.totalPages > 1}">
+		<a th:if="${logs.hasPrevious()}"
+		   th:href="@{/admin/audit-logs(code=${code}, action=${action}, page=${logs.number - 1})}">前へ</a>
+		<span th:text="|${logs.number + 1} / ${logs.totalPages}|">1 / 1</span>
+		<a th:if="${logs.hasNext()}"
+		   th:href="@{/admin/audit-logs(code=${code}, action=${action}, page=${logs.number + 1})}">次へ</a>
+	</nav>
+</main>
+</body>
+</html>

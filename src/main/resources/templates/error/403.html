@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('アクセスできません')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container">
+	<h1>アクセスできません</h1>
+	<p>このページを開く権限がありません。</p>
+	<p><a th:href="@{/home}">ホームへ戻る</a></p>
+</main>
+</body>
+</html>

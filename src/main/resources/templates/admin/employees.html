@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('従業員管理')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container">
+	<h1>従業員管理</h1>
+	<p class="alert alert-info" th:if="${message}" th:text="${message}">ロックを解除しました。</p>
+
+	<table class="table">
+		<thead>
+		<tr>
+			<th>社員ID</th>
+			<th>氏名</th>
+			<th>権限</th>
+			<th>状態</th>
+			<th>ログイン失敗</th>
+			<th></th>
+		</tr>
+		</thead>
+		<tbody>
+		<tr th:each="e : ${employees}">
+			<td th:text="${e.employeeCode}">A001</td>
+			<td th:text="${e.name}">山田 太郎</td>
+			<td th:text="${e.roleLabel}">管理者</td>
+			<td>
+				<span th:if="${!e.enabled}" class="badge badge-muted">無効</span>
+				<span th:if="${e.enabled and e.locked}" class="badge badge-danger"
+				      th:text="|ロック中(${#temporals.format(e.lockedUntil, 'MM/dd HH:mm')}まで)|">ロック中</span>
+				<span th:if="${e.enabled and !e.locked}" class="badge badge-ok">有効</span>
+			</td>
+			<td th:text="|${e.failedLoginCount}回|">0回</td>
+			<td>
+				<form th:if="${e.locked}" th:action="@{/admin/employees/{id}/unlock(id=${e.id})}" method="post"
+				      onsubmit="return confirm('ロックを解除しますか?');">
+					<button type="submit" class="btn btn-small">ロック解除</button>
+				</form>
+			</td>
+		</tr>
+		</tbody>
+	</table>
+</main>
+</body>
+</html>

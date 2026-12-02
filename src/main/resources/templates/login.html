@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('ログイン')}"></head>
+<body class="login-page">
+<main class="login-box">
+	<h1>シフト管理</h1>
+
+	<p class="alert alert-error" th:if="${param.error}">社員IDまたはパスワードが違います</p>
+	<p class="alert alert-error" th:if="${param.locked}">アカウントがロックされています。管理者に解除を依頼してください</p>
+	<p class="alert alert-info" th:if="${param.logout}">ログアウトしました</p>
+
+	<form th:action="@{/login}" method="post">
+		<label for="employeeCode">社員ID</label>
+		<input id="employeeCode" name="employeeCode" type="text" autocomplete="username" required autofocus>
+
+		<label for="password">パスワード</label>
+		<input id="password" name="password" type="password" autocomplete="current-password" required>
+
+		<button type="submit" class="btn btn-primary btn-block">ログイン</button>
+	</form>
+</main>
+</body>
+</html>

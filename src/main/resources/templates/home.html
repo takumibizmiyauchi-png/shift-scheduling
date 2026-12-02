@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('ホーム')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container">
+	<h1>メニュー</h1>
+
+	<section>
+		<ul class="menu">
+			<li><span class="menu-item disabled">出勤登録<small>準備中</small></span></li>
+			<li><span class="menu-item disabled">シフト閲覧<small>準備中</small></span></li>
+			<li><span class="menu-item disabled">勤務日報<small>準備中</small></span></li>
+			<li><span class="menu-item disabled">有給申請<small>準備中</small></span></li>
+			<li><span class="menu-item disabled">スケジュール<small>準備中</small></span></li>
+		</ul>
+	</section>
+
+	<section sec:authorize="hasRole('ADMIN')">
+		<h2>管理者メニュー</h2>
+		<ul class="menu">
+			<li><span class="menu-item disabled">シフト作成<small>準備中</small></span></li>
+			<li><span class="menu-item disabled">勤務実績の承認<small>準備中</small></span></li>
+			<li><a class="menu-item" th:href="@{/admin/employees}">従業員管理</a></li>
+			<li><span class="menu-item disabled">勤務形態管理<small>準備中</small></span></li>
+			<li><span class="menu-item disabled">月次集計<small>準備中</small></span></li>
+			<li><a class="menu-item" th:href="@{/admin/audit-logs}">監査ログ</a></li>
+		</ul>
+	</section>
+</main>
+</body>
+</html>
