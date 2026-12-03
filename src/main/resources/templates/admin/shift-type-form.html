@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('勤務形態の登録・編集')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container">
+	<h1 th:text="${editId} == null ? '勤務形態の追加' : '勤務形態の編集'">勤務形態の追加</h1>
+
+	<form class="form" method="post" th:object="${form}"
+	      th:action="${editId} == null ? @{/admin/shift-types} : @{/admin/shift-types/{id}(id=${editId})}">
+		<label>名称
+			<input type="text" th:field="*{name}" maxlength="30" required>
+			<span class="field-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></span>
+		</label>
+		<label>種類
+			<select th:field="*{category}">
+				<option th:each="c : ${categories}" th:value="${c}" th:text="${c.label}">勤務</option>
+			</select>
+		</label>
+		<label>開始時刻(勤務のみ)
+			<input type="time" th:field="*{startTime}">
+			<span class="field-error" th:if="${#fields.hasErrors('startTime')}" th:errors="*{startTime}"></span>
+		</label>
+		<label>終了時刻(勤務のみ。開始以下なら翌日扱い)
+			<input type="time" th:field="*{endTime}">
+			<span class="field-error" th:if="${#fields.hasErrors('endTime')}" th:errors="*{endTime}"></span>
+		</label>
+		<label>休憩(分)
+			<input type="number" th:field="*{breakMinutes}" min="0" max="480">
+			<span class="field-error" th:if="${#fields.hasErrors('breakMinutes')}" th:errors="*{breakMinutes}"></span>
+		</label>
+		<label>表示色
+			<input type="color" th:field="*{color}">
+			<span class="field-error" th:if="${#fields.hasErrors('color')}" th:errors="*{color}"></span>
+		</label>
+		<p>
+			<button type="submit" class="btn btn-primary">保存</button>
+			<a class="btn" th:href="@{/admin/shift-types}">戻る</a>
+		</p>
+	</form>
+</main>
+</body>
+</html>

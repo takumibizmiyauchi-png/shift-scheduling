@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('シフト閲覧')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container container-wide">
+	<p class="back"><a th:href="@{/home}">← ホームへ戻る</a></p>
+	<h1>シフト閲覧</h1>
+
+	<nav class="tabs">
+		<a th:href="@{/shifts(month=${month}, view='mine')}" th:classappend="${view == 'mine'} ? 'active'">自分のシフト</a>
+		<a th:href="@{/shifts(month=${month}, view='all')}" th:classappend="${view == 'all'} ? 'active'">全員のシフト</a>
+	</nav>
+
+	<div class="shift-toolbar">
+		<a class="btn btn-small" th:href="@{/shifts(month=${prevMonth}, view=${view})}">← 前の月</a>
+		<strong th:text="${monthLabel}">2026年12月</strong>
+		<a class="btn btn-small" th:href="@{/shifts(month=${nextMonth}, view=${view})}">次の月 →</a>
+		<span class="shift-status">
+			<span th:class="${confirmed} ? 'badge badge-ok' : 'badge badge-muted'" th:text="${confirmed} ? '確定済み' : '未確定(変更される場合があります)'">未確定</span>
+		</span>
+	</div>
+
+	<div class="legend">
+		<span class="legend-item" th:each="t : ${types}" th:if="${t.active}">
+			<span class="swatch" th:style="|background:${t.color}|"></span>
+			<span th:text="${t.name}">通常</span>
+			<small th:if="${t.category.hasTime()}"
+			       th:text="|${#temporals.format(t.startTime, 'H:mm')}-${t.overnight ? '翌' : ''}${#temporals.format(t.endTime, 'H:mm')}|">8:00-17:00</small>
+		</span>
+	</div>
+
+	<!-- 自分のシフト:月カレンダー -->
+	<table class="calendar" th:if="${view == 'mine'}">
+		<thead>
+		<tr><th th:each="w : ${weekdays}" th:text="${w}" th:classappend="${w == '土' or w == '日'} ? 'weekend'">月</th></tr>
+		</thead>
+		<tbody>
+		<tr th:each="week : ${weeks}">
+			<td th:each="c : ${week}" th:class="${c == null} ? 'cal-empty' : 'cal-day'"
+			    th:classappend="${c != null and c.date == today} ? 'cal-today'">
+				<div th:if="${c != null}">
+					<span class="cal-date" th:text="${c.date.dayOfMonth}">1</span>
+					<span class="cal-shift" th:if="${c.employed and c.label != ''}" th:text="${c.label}"
+					      th:style="|background:${c.color}|">通常</span>
+					<small class="cal-none" th:if="${!c.employed}">在籍期間外</small>
+				</div>
+			</td>
+		</tr>
+		</tbody>
+	</table>
+
+	<!-- 全員のシフト:読み取り専用の表 -->
+	<div class="shift-scroll" th:if="${view == 'all'}">
+		<table class="shift-table">
+			<thead>
+			<tr>
+				<th class="name-col">従業員</th>
+				<th th:each="d : ${days}" th:classappend="|${d.weekend ? 'weekend' : ''} ${d.weekStart ? 'week-start' : ''}|">
+					<span th:text="${d.day}">1</span><br><small th:text="${d.weekday}">月</small>
+				</th>
+			</tr>
+			</thead>
+			<tbody>
+			<tr th:each="r : ${rows}" th:classappend="${r.employeeId == myId} ? 'my-row'">
+				<th class="name-col" th:text="${r.name}">山田 太郎</th>
+				<td th:each="c : ${r.cells}"
+				    th:class="${c.employed} ? 'cell-ro' : 'cell-off'"
+				    th:classappend="${c.date.dayOfWeek.value == 1} ? 'week-start'"
+				    th:style="${c.color != ''} ? |background:${c.color};color:#fff|"
+				    th:text="${c.label}"></td>
+			</tr>
+			<tr th:if="${rows.isEmpty()}"><td colspan="40">この月に在籍する従業員がいません。</td></tr>
+			</tbody>
+		</table>
+	</div>
+</main>
+</body>
+</html>

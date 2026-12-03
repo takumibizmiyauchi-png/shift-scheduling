@@ -116,6 +116,34 @@ public class Employee {
 		resetLock(now);
 	}
 
+	/** 基本情報を更新する。 */
+	public void updateProfile(String name, Role role, LocalDate hireDate, LocalDate retireDate,
+			int displayOrder, LocalDateTime now) {
+		this.name = name;
+		this.role = role;
+		this.hireDate = hireDate;
+		this.retireDate = retireDate;
+		this.displayOrder = displayOrder;
+		this.updatedAt = now;
+	}
+
+	/** パスワードを再設定する(ハッシュ済みの値)。ロックと失敗回数もクリアする。 */
+	public void changePasswordHash(String passwordHash, LocalDateTime now) {
+		this.passwordHash = passwordHash;
+		resetLock(now);
+	}
+
+	/** 有効に戻す。 */
+	public void enable(LocalDateTime now) {
+		this.enabled = true;
+		this.updatedAt = now;
+	}
+
+	/** 指定した日が在籍期間内か(入社日以降、退職日以前)。 */
+	public boolean isEmployedOn(LocalDate date) {
+		return !date.isBefore(hireDate) && (retireDate == null || !date.isAfter(retireDate));
+	}
+
 	/** 無効化する(ログイン不可)。 */
 	public void disable(LocalDateTime now) {
 		this.enabled = false;

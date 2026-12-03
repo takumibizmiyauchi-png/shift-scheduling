@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('従業員の登録・編集')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container">
+	<h1 th:text="${editId} == null ? '従業員の追加' : '従業員の編集'">従業員の追加</h1>
+
+	<form class="form" method="post" th:object="${form}"
+	      th:action="${editId} == null ? @{/admin/employees} : @{/admin/employees/{id}(id=${editId})}">
+		<label>社員ID(ログインID)
+			<input type="text" th:field="*{employeeCode}" maxlength="20" th:readonly="${editId} != null" required>
+			<span class="field-error" th:if="${#fields.hasErrors('employeeCode')}" th:errors="*{employeeCode}"></span>
+		</label>
+		<label>氏名
+			<input type="text" th:field="*{name}" maxlength="50" required>
+			<span class="field-error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></span>
+		</label>
+		<label>権限
+			<select th:field="*{role}">
+				<option th:each="r : ${roles}" th:value="${r}" th:text="${r.label}">管理者</option>
+			</select>
+		</label>
+		<label>入社日
+			<input type="date" th:field="*{hireDate}" required>
+			<span class="field-error" th:if="${#fields.hasErrors('hireDate')}" th:errors="*{hireDate}"></span>
+		</label>
+		<label>退職日(任意)
+			<input type="date" th:field="*{retireDate}">
+			<span class="field-error" th:if="${#fields.hasErrors('retireDate')}" th:errors="*{retireDate}"></span>
+		</label>
+		<label>表示順(シフト表の並び)
+			<input type="number" th:field="*{displayOrder}" min="0">
+			<span class="field-error" th:if="${#fields.hasErrors('displayOrder')}" th:errors="*{displayOrder}"></span>
+		</label>
+		<label>
+			<span th:text="${editId} == null ? '初期パスワード(8文字以上)' : '新しいパスワード(変更する場合のみ。8文字以上)'">初期パスワード</span>
+			<input type="password" th:field="*{password}" autocomplete="new-password">
+			<span class="field-error" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></span>
+		</label>
+		<p>
+			<button type="submit" class="btn btn-primary">保存</button>
+			<a class="btn" th:href="@{/admin/employees}">戻る</a>
+		</p>
+	</form>
+</main>
+</body>
+</html>

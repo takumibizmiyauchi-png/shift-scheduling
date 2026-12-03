@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('日報の詳細')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container">
+	<h1>日報の詳細</h1>
+	<p class="alert alert-info" th:if="${message}" th:text="${message}">完了しました。</p>
+	<p class="alert alert-error" th:if="${error}" th:text="${error}">エラー</p>
+
+	<table class="table detail">
+		<tr><th>従業員</th><td th:text="|${v.employeeName}(${v.employeeCode})|">山田 太郎</td></tr>
+		<tr><th>勤務日</th><td th:text="${#temporals.format(v.attendance.workDate, 'yyyy/M/d')}">2026/12/1</td></tr>
+		<tr><th>状態</th><td><span th:class="|badge badge-${v.attendance.status.name().toLowerCase()}|" th:text="${v.attendance.status.label}">承認待ち</span></td></tr>
+		<tr><th>予定</th>
+			<td th:if="${v.attendance.snapshotShiftName != null}"
+			    th:text="|${v.attendance.snapshotShiftName} ${#temporals.format(v.attendance.snapshotStartTime, 'H:mm')}〜${#temporals.format(v.attendance.snapshotEndTime, 'H:mm')}(休憩${v.attendance.snapshotBreakMinutes}分)|">通常</td>
+			<td th:unless="${v.attendance.snapshotShiftName != null}" th:text="${v.attendance.unscheduled} ? '予定なし(予定外出勤)' : '退勤後に確定します'">予定なし</td></tr>
+		<tr><th>出勤</th><td th:text="${v.attendance.clockInAt != null} ? ${#temporals.format(v.attendance.clockInAt, 'M/d H:mm')} : '-'">12/1 8:00</td></tr>
+		<tr><th>退勤</th><td th:text="${v.attendance.clockOutAt != null} ? ${#temporals.format(v.attendance.clockOutAt, 'M/d H:mm')} : '-'">12/1 17:00</td></tr>
+		<tr><th>総労働時間</th><td th:text="${@fmt.hm(v.attendance.workMinutes)}">8:00</td></tr>
+		<tr><th>所定内 / 法定内残業 / 時間外</th>
+			<td th:text="|${@fmt.hm(v.attendance.scheduledMinutes)} / ${@fmt.hm(v.attendance.legalOvertimeMinutes)} / ${@fmt.hm(v.attendance.overtimeMinutes)}|">8:00 / 0:00 / 0:00</td></tr>
+		<tr><th>深夜</th><td th:text="${@fmt.hm(v.attendance.lateNightMinutes)}">0:00</td></tr>
+		<tr><th>警告</th>
+			<td><span class="badge badge-danger" th:each="w : ${v.warnings}" th:text="${w.label}">警告</span>
+				<span th:if="${!v.hasWarnings()}">なし</span></td></tr>
+		<tr th:if="${v.attendance.approvedAt != null}"><th>承認日時</th><td th:text="${#temporals.format(v.attendance.approvedAt, 'M/d H:mm')}">12/2 9:00</td></tr>
+		<tr th:if="${v.attendance.rejectReason != null}"><th>差戻し理由</th><td th:text="${v.attendance.rejectReason}">理由</td></tr>
+		<tr th:if="${v.attendance.resubmitComment != null}"><th>再提出のコメント</th><td th:text="${v.attendance.resubmitComment}">コメント</td></tr>
+	</table>
+
+	<!-- 管理者の操作 -->
+	<section th:if="${admin}">
+		<form th:if="${v.attendance.status.name() == 'PENDING'}" th:action="@{/admin/approvals/{id}/approve(id=${v.attendance.id})}" method="post" class="inline">
+			<button type="submit" class="btn btn-primary">承認</button>
+		</form>
+		<form th:if="${v.attendance.status.name() == 'APPROVED'}" th:action="@{/admin/approvals/{id}/cancel(id=${v.attendance.id})}" method="post" class="inline"
+		      onsubmit="return confirm('承認を取り消して承認待ちに戻します。よろしいですか?');">
+			<button type="submit" class="btn">承認取消</button>
+		</form>
+		<form th:if="${v.attendance.status.name() == 'PENDING'}" th:action="@{/admin/approvals/{id}/reject(id=${v.attendance.id})}" method="post" class="form">
+			<label>差戻しの理由(必須)
+				<textarea name="reason" maxlength="500" rows="3" required></textarea>
+			</label>
+			<button type="submit" class="btn">差し戻す</button>
+		</form>
+		<p><a th:href="@{/admin/approvals(month=${#temporals.format(v.attendance.workDate, 'yyyy-MM')})}">← 一覧へ戻る</a></p>
+	</section>
+
+	<!-- 本人の操作 -->
+	<section th:unless="${admin}">
+		<form th:if="${v.attendance.status.name() == 'REJECTED'}" th:action="@{/attendances/{id}/resubmit(id=${v.attendance.id})}" method="post" class="form">
+			<p class="note">時刻の修正が必要な場合は、コメントに内容を書いて再提出してください(時刻の修正は管理者が行います)。</p>
+			<label>再提出のコメント(必須)
+				<textarea name="comment" maxlength="500" rows="3" required></textarea>
+			</label>
+			<button type="submit" class="btn btn-primary">コメントを付けて再提出</button>
+		</form>
+		<p><a th:href="@{/attendances}">← 日報の一覧へ戻る</a></p>
+	</section>
+</main>
+</body>
+</html>

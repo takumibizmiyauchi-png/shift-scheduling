@@ -9,5 +9,9 @@ public interface EmployeeRepository extends JpaRepository<Employee, Long> {
 
 	Optional<Employee> findByEmployeeCode(String employeeCode);
 
+	long countByRoleAndEnabledTrue(Role role);
+
+	boolean existsByEmployeeCode(String employeeCode);
+
 	List<Employee> findAllByOrderByDisplayOrderAscIdAsc();
 }

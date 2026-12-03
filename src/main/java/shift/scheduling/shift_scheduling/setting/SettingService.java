@@ -34,4 +34,9 @@ public class SettingService {
 	public Duration lockoutDuration() {
 		return Duration.ofHours(getInt(SettingKey.LOCKOUT_DURATION_HOURS));
 	}
+
+	/** 予定との差を警告する分数。 */
+	public int scheduleDiffMinutes() {
+		return getInt(SettingKey.WARNING_SCHEDULE_DIFF_MINUTES);
+	}
 }

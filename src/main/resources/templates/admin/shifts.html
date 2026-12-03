@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('シフト作成')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container container-wide">
+	<p class="back"><a th:href="@{/home}">← ホームへ戻る</a></p>
+	<h1>シフト作成</h1>
+
+	<div class="shift-toolbar">
+		<a class="btn btn-small" th:href="@{/admin/shifts(month=${prevMonth})}">← 前の月</a>
+		<strong th:text="${monthLabel}">2026年12月</strong>
+		<a class="btn btn-small" th:href="@{/admin/shifts(month=${nextMonth})}">次の月 →</a>
+		<span class="shift-status">
+			<span id="shift-status" th:class="${!status.confirmed} ? 'badge badge-muted' : (${status.modifiedAfter} ? 'badge badge-danger' : 'badge badge-ok')"
+			      th:text="${!status.confirmed} ? '未確定' : (${status.modifiedAfter} ? '確定後に変更あり(再確定が必要)' : '確定済み')">未確定</span>
+			<small th:if="${status.confirmed}" th:text="|最終確定 ${#temporals.format(status.confirmedAt, 'MM/dd HH:mm')}|"></small>
+			<button type="button" id="confirm-button" class="btn btn-primary btn-small" th:data-month="${month}">確定</button>
+		</span>
+	</div>
+
+	<div class="shift-tools">
+		<div class="mode-switch" role="group" aria-label="操作モード">
+			<button type="button" class="btn btn-small mode-btn is-active" data-mode="single">1マスずつ</button>
+			<button type="button" class="btn btn-small mode-btn" data-mode="multi">複数選択</button>
+		</div>
+		<div class="palette" role="group" aria-label="勤務形態">
+			<button type="button" class="palette-btn" th:each="t : ${types}" th:data-id="${t.id}" th:data-name="${t.name}" th:data-color="${t.color}">
+				<span class="swatch" th:style="|background:${t.color}|"></span><span th:text="${t.name}">通常</span>
+			</button>
+			<button type="button" class="palette-btn" data-id="" data-name="空白">
+				<span class="swatch"></span><span>空白に戻す</span>
+			</button>
+		</div>
+		<div class="multi-tools" id="multi-tools" hidden>
+			<span id="selection-count">0マス選択中</span>
+			<button type="button" id="clear-selection" class="btn btn-small">選択を解除</button>
+		</div>
+	</div>
+	<p class="note" id="tool-hint"></p>
+
+	<div id="shift-message" class="alert alert-error" hidden></div>
+	<div class="alert alert-warn" th:if="${status.confirmed and !status.warnings.isEmpty()}">
+		<strong>前回の確定時の休日不足</strong>
+		<ul><li th:each="w : ${status.warnings}" th:text="${w}"></li></ul>
+	</div>
+
+	<div class="shift-scroll">
+		<table id="shift-table" class="shift-table"
+		       th:data-csrf="${_csrf.token}" th:data-csrf-header="${_csrf.headerName}">
+			<thead>
+			<tr>
+				<th class="name-col">従業員</th>
+				<th th:each="d : ${days}" th:attr="data-date=${d.date}" class="pick-col" th:classappend="|${d.weekend ? 'weekend' : ''} ${d.weekStart ? 'week-start' : ''}|">
+					<span th:text="${d.day}">1</span><br><small th:text="${d.weekday}">月</small>
+				</th>
+			</tr>
+			</thead>
+			<tbody>
+			<tr th:each="r : ${rows}">
+				<th class="name-col pick-row" th:attr="data-employee=${r.employeeId}" th:text="${r.name}">山田 太郎</th>
+				<td th:each="c : ${r.cells}"
+				    th:class="${c.employed} ? 'cell' : 'cell-off'"
+				    th:classappend="${c.date.dayOfWeek.value == 1} ? 'week-start'"
+				    th:attr="tabindex=${c.employed} ? '0' : null,
+				             data-employee=${r.employeeId}, data-date=${c.date}, data-type=${c.shiftTypeId},
+				             aria-label=|${r.name} ${c.date}|"
+				    th:style="${c.color != ''} ? |background:${c.color};color:#fff|"
+				    th:text="${c.label}"></td>
+			</tr>
+			<tr th:if="${rows.isEmpty()}"><td colspan="40">この月に在籍する有効な従業員がいません。</td></tr>
+			</tbody>
+		</table>
+	</div>
+</main>
+<script th:src="@{/js/shifts.js}"></script>
+</body>
+</html>

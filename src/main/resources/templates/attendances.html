@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('勤務日報')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container">
+	<p class="back"><a th:href="@{/home}">← ホームへ戻る</a></p>
+	<h1>勤務日報</h1>
+	<div class="shift-toolbar">
+		<a class="btn btn-small" th:href="@{/attendances(month=${prevMonth})}">← 前の月</a>
+		<strong th:text="${monthLabel}">2026年12月</strong>
+		<a class="btn btn-small" th:href="@{/attendances(month=${nextMonth})}">次の月 →</a>
+	</div>
+	<table class="table">
+		<thead><tr><th>勤務日</th><th>状態</th><th>出勤</th><th>退勤</th><th>総労働</th><th>差戻し理由</th><th></th></tr></thead>
+		<tbody>
+		<tr th:each="v : ${rows}">
+			<td th:text="${#temporals.format(v.attendance.workDate, 'M/d')}">12/1</td>
+			<td><span th:class="|badge badge-${v.attendance.status.name().toLowerCase()}|" th:text="${v.attendance.status.label}">承認待ち</span></td>
+			<td th:text="${v.attendance.clockInAt != null} ? ${#temporals.format(v.attendance.clockInAt, 'H:mm')} : '-'">8:00</td>
+			<td th:text="${v.attendance.clockOutAt != null} ? ${#temporals.format(v.attendance.clockOutAt, 'H:mm')} : '-'">17:00</td>
+			<td th:text="${@fmt.hm(v.attendance.workMinutes)}">8:00</td>
+			<td th:text="${v.attendance.status.name() == 'REJECTED'} ? ${v.attendance.rejectReason} : ''"></td>
+			<td><a class="btn btn-small" th:href="@{/attendances/{id}(id=${v.attendance.id})}">詳細</a></td>
+		</tr>
+		<tr th:if="${rows.isEmpty()}"><td colspan="7">この月の日報はありません。</td></tr>
+		</tbody>
+	</table>
+</main>
+</body>
+</html>

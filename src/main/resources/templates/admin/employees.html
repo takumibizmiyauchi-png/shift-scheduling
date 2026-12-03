@@ -4,8 +4,12 @@
 <body>
 <header th:replace="~{fragments/layout :: header}"></header>
 <main class="container">
+	<p class="back"><a th:href="@{/home}">← ホームへ戻る</a></p>
 	<h1>従業員管理</h1>
 	<p class="alert alert-info" th:if="${message}" th:text="${message}">ロックを解除しました。</p>
+
+	<p class="alert alert-error" th:if="${error}" th:text="${error}">エラー</p>
+	<p><a class="btn btn-primary" th:href="@{/admin/employees/new}">従業員を追加</a></p>
 
 	<table class="table">
 		<thead>
@@ -31,6 +35,10 @@
 			</td>
 			<td th:text="|${e.failedLoginCount}回|">0回</td>
 			<td>
+				<a class="btn btn-small" th:href="@{/admin/employees/{id}/edit(id=${e.id})}">編集</a>
+				<form th:action="@{/admin/employees/{id}/enabled(id=${e.id})}" method="post" class="inline">
+					<button type="submit" class="btn btn-small" th:text="${e.enabled} ? '無効にする' : '有効にする'">無効にする</button>
+				</form>
 				<form th:if="${e.locked}" th:action="@{/admin/employees/{id}/unlock(id=${e.id})}" method="post"
 				      onsubmit="return confirm('ロックを解除しますか?');">
 					<button type="submit" class="btn btn-small">ロック解除</button>

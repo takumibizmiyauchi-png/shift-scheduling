@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('出勤登録')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container clock-page">
+	<p class="back"><a th:href="@{/home}">← ホームへ戻る</a></p>
+	<p class="clock-now" th:text="${#temporals.format(now, 'yyyy年M月d日 H:mm')}">2026年12月2日 9:00</p>
+
+	<p class="alert alert-info" th:if="${message}" th:text="${message}">記録しました。</p>
+	<p class="alert alert-error" th:if="${error}" th:text="${error}">エラー</p>
+
+	<section class="clock-shift">
+		<h2 th:text="|勤務日 ${#temporals.format(status.workDate, 'M/d')}|">勤務日</h2>
+		<p th:if="${status.shiftType != null}"
+		   th:text="|${status.shiftType.name} ${#temporals.format(status.shiftType.startTime, 'H:mm')}〜${status.shiftType.overnight ? '翌' : ''}${#temporals.format(status.shiftType.endTime, 'H:mm')}|">通常 8:00〜17:00</p>
+		<p th:if="${status.unplanned}" class="alert alert-warn">シフトが登録されていません。打刻すると「予定外出勤」として記録され、承認画面で警告されます。</p>
+	</section>
+
+	<form th:if="${status.state.name() == 'NOT_CLOCKED_IN'}" th:action="@{/clock/in}" method="post">
+		<button type="submit" class="clock-button clock-in">出勤</button>
+	</form>
+	<form th:if="${status.state.name() == 'CLOCKED_IN'}" th:action="@{/clock/out}" method="post">
+		<button type="submit" class="clock-button clock-out">退勤</button>
+	</form>
+	<p th:if="${status.state.name() == 'DONE'}" class="clock-done">本日の打刻は完了しました</p>
+
+	<section class="clock-records" th:if="${!status.records.isEmpty()}">
+		<h2>この勤務日の打刻</h2>
+		<ul>
+			<li th:each="r : ${status.records}"
+			    th:text="|${r.recordType.label} ${#temporals.format(r.recordedAt, 'M/d H:mm')}|">出勤 12/2 8:01</li>
+		</ul>
+	</section>
+</main>
+</body>
+</html>

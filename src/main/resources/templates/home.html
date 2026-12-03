@@ -8,9 +8,9 @@
 
 	<section>
 		<ul class="menu">
-			<li><span class="menu-item disabled">出勤登録<small>準備中</small></span></li>
-			<li><span class="menu-item disabled">シフト閲覧<small>準備中</small></span></li>
-			<li><span class="menu-item disabled">勤務日報<small>準備中</small></span></li>
+			<li><a class="menu-item" th:href="@{/clock}">出勤登録</a></li>
+			<li><a class="menu-item" th:href="@{/shifts}">シフト閲覧</a></li>
+			<li><a class="menu-item" th:href="@{/attendances}">勤務日報<small class="badge badge-danger" th:if="${rejectedCount > 0}" th:text="|差戻し ${rejectedCount}|">差戻し 1</small></a></li>
 			<li><span class="menu-item disabled">有給申請<small>準備中</small></span></li>
 			<li><span class="menu-item disabled">スケジュール<small>準備中</small></span></li>
 		</ul>
@@ -19,10 +19,10 @@
 	<section sec:authorize="hasRole('ADMIN')">
 		<h2>管理者メニュー</h2>
 		<ul class="menu">
-			<li><span class="menu-item disabled">シフト作成<small>準備中</small></span></li>
-			<li><span class="menu-item disabled">勤務実績の承認<small>準備中</small></span></li>
+			<li><a class="menu-item" th:href="@{/admin/shifts}">シフト作成</a></li>
+			<li><a class="menu-item" th:href="@{/admin/approvals}">勤務実績の承認<small class="badge badge-warn" th:if="${pendingCount > 0}" th:text="|承認待ち ${pendingCount}|">承認待ち 1</small></a></li>
 			<li><a class="menu-item" th:href="@{/admin/employees}">従業員管理</a></li>
-			<li><span class="menu-item disabled">勤務形態管理<small>準備中</small></span></li>
+			<li><a class="menu-item" th:href="@{/admin/shift-types}">勤務形態管理</a></li>
 			<li><span class="menu-item disabled">月次集計<small>準備中</small></span></li>
 			<li><a class="menu-item" th:href="@{/admin/audit-logs}">監査ログ</a></li>
 		</ul>

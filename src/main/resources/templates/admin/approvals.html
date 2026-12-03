@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('勤務実績の承認')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container container-wide">
+	<p class="back"><a th:href="@{/home}">← ホームへ戻る</a></p>
+	<h1>勤務実績の承認</h1>
+	<p class="alert alert-info" th:if="${message}" th:text="${message}">承認しました。</p>
+	<p class="alert alert-error" th:if="${error}" th:text="${error}">エラー</p>
+
+	<div class="shift-toolbar">
+		<a class="btn btn-small" th:href="@{/admin/approvals(month=${prevMonth}, status=${status})}">← 前の月</a>
+		<strong th:text="${monthLabel}">2026年12月</strong>
+		<a class="btn btn-small" th:href="@{/admin/approvals(month=${nextMonth}, status=${status})}">次の月 →</a>
+		<form class="filter" method="get" th:action="@{/admin/approvals}">
+			<input type="hidden" name="month" th:value="${month}">
+			<label>状態
+				<select name="status" onchange="this.form.submit()">
+					<option value="">すべて</option>
+					<option th:each="s : ${statuses}" th:value="${s.name()}" th:text="${s.label}" th:selected="${s.name() == status}">承認待ち</option>
+				</select>
+			</label>
+		</form>
+		<span class="shift-status"><span class="badge badge-warn" th:text="|承認待ち 全期間${pendingTotal}件|">承認待ち</span></span>
+	</div>
+
+	<form th:action="@{/admin/approvals/bulk}" method="post">
+		<input type="hidden" name="month" th:value="${month}">
+		<input type="hidden" name="status" th:value="${status}">
+		<p>
+			<button type="submit" class="btn btn-primary btn-small"
+			        onclick="return confirm('選んだ日報を承認します。よろしいですか?');">選んだ日報を一括承認</button>
+			<small class="note">警告のある日報は選べません。1件ずつ確認して承認してください。</small>
+		</p>
+		<table class="table">
+			<thead>
+			<tr>
+				<th></th><th>勤務日</th><th>従業員</th><th>状態</th><th>予定</th><th>出勤</th><th>退勤</th>
+				<th>総労働</th><th>所定内</th><th>法定内残業</th><th>時間外</th><th>深夜</th><th>警告</th><th></th>
+			</tr>
+			</thead>
+			<tbody>
+			<tr th:each="v : ${rows}">
+				<td><input type="checkbox" name="ids" th:value="${v.attendance.id}"
+				           th:disabled="${v.attendance.status.name() != 'PENDING' or v.hasWarnings()}"></td>
+				<td th:text="${#temporals.format(v.attendance.workDate, 'M/d')}">12/1</td>
+				<td th:text="${v.employeeName}">山田 太郎</td>
+				<td><span th:class="|badge badge-${v.attendance.status.name().toLowerCase()}|" th:text="${v.attendance.status.label}">承認待ち</span></td>
+				<td th:text="${v.attendance.snapshotShiftName != null} ? |${v.attendance.snapshotShiftName} ${#temporals.format(v.attendance.snapshotStartTime, 'H:mm')}-${#temporals.format(v.attendance.snapshotEndTime, 'H:mm')}| : '予定なし'">通常</td>
+				<td th:text="${v.attendance.clockInAt != null} ? ${#temporals.format(v.attendance.clockInAt, 'H:mm')} : '-'">8:00</td>
+				<td th:text="${v.attendance.clockOutAt != null} ? ${#temporals.format(v.attendance.clockOutAt, 'M/d H:mm')} : '-'">17:00</td>
+				<td th:text="${@fmt.hm(v.attendance.workMinutes)}">8:00</td>
+				<td th:text="${@fmt.hm(v.attendance.scheduledMinutes)}">8:00</td>
+				<td th:text="${@fmt.hm(v.attendance.legalOvertimeMinutes)}">0:00</td>
+				<td th:text="${@fmt.hm(v.attendance.overtimeMinutes)}">0:00</td>
+				<td th:text="${@fmt.hm(v.attendance.lateNightMinutes)}">0:00</td>
+				<td><span class="badge badge-danger" th:each="w : ${v.warnings}" th:text="${w.label}">警告</span></td>
+				<td><a class="btn btn-small" th:href="@{/admin/approvals/{id}(id=${v.attendance.id})}">確認</a></td>
+			</tr>
+			<tr th:if="${rows.isEmpty()}"><td colspan="14">この条件の日報はありません。</td></tr>
+			</tbody>
+		</table>
+	</form>
+</main>
+</body>
+</html>

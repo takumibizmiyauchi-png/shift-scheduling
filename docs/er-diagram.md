@@ -92,6 +92,7 @@ erDiagram
         bigint approved_by FK
         timestamp approved_at
         varchar reject_reason "差戻し理由"
+        varchar resubmit_comment "再提出のコメント"
         bigint version "同時更新の検知"
     }
 
@@ -255,6 +256,7 @@ stateDiagram-v2
 | 補った点 | 理由 |
 | :-- | :-- |
 | `shift_types.category`(休日フラグの代わり) | 有給承認時にシフトを「有給」にするため、また休日チェックで有給を休日に数えないため、勤務・休日・有給を区別する |
+| `daily_attendances.resubmit_comment` | 差戻し後に、従業員がコメントを付けて再提出する決定を残すため |
 | `shift_confirmations` テーブル | シフト確定時の休日チェックと、確定後の変更を管理するため |
 | `monthly_closings` の取消項目 | 月次の締めを取り消せるようにし、履歴を残すため |
 | `time_records.work_date` | 夜勤の退勤を、日付が変わっても出勤日に紐づけるため |

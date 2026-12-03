@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('勤務形態管理')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container">
+	<p class="back"><a th:href="@{/home}">← ホームへ戻る</a></p>
+	<h1>勤務形態管理</h1>
+	<p class="alert alert-info" th:if="${message}" th:text="${message}">登録しました。</p>
+	<p><a class="btn btn-primary" th:href="@{/admin/shift-types/new}">勤務形態を追加</a></p>
+	<p class="note">並び順は、シフト作成画面で Enter キーを押したときの切り替え順になります。</p>
+
+	<table class="table">
+		<thead>
+		<tr>
+			<th>順</th><th>色</th><th>名称</th><th>種類</th><th>時間帯</th><th>休憩</th><th>状態</th><th></th>
+		</tr>
+		</thead>
+		<tbody>
+		<tr th:each="t : ${shiftTypes}">
+			<td>
+				<form th:action="@{/admin/shift-types/{id}/up(id=${t.id})}" method="post" class="inline">
+					<button type="submit" class="btn btn-small" aria-label="上へ">↑</button>
+				</form>
+				<form th:action="@{/admin/shift-types/{id}/down(id=${t.id})}" method="post" class="inline">
+					<button type="submit" class="btn btn-small" aria-label="下へ">↓</button>
+				</form>
+			</td>
+			<td><span class="swatch" th:style="|background:${t.color}|"></span></td>
+			<td th:text="${t.name}">通常</td>
+			<td th:text="${t.category.label}">勤務</td>
+			<td>
+				<span th:if="${t.category.hasTime()}"
+				      th:text="|${#temporals.format(t.startTime, 'H:mm')} - ${t.overnight ? '翌' : ''}${#temporals.format(t.endTime, 'H:mm')}|">8:00 - 17:00</span>
+				<span th:unless="${t.category.hasTime()}">-</span>
+			</td>
+			<td th:text="${t.category.hasTime()} ? |${t.breakMinutes}分| : '-'">60分</td>
+			<td>
+				<span th:if="${t.active}" class="badge badge-ok">有効</span>
+				<span th:unless="${t.active}" class="badge badge-muted">無効</span>
+			</td>
+			<td>
+				<a class="btn btn-small" th:href="@{/admin/shift-types/{id}/edit(id=${t.id})}">編集</a>
+				<form th:action="@{/admin/shift-types/{id}/active(id=${t.id})}" method="post" class="inline">
+					<button type="submit" class="btn btn-small" th:text="${t.active} ? '無効にする' : '有効にする'">無効にする</button>
+				</form>
+			</td>
+		</tr>
+		</tbody>
+	</table>
+</main>
+</body>
+</html>
