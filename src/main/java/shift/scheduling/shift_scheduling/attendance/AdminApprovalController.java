@@ -53,8 +53,41 @@ public class AdminApprovalController {
 	@GetMapping("/{id}")
 	public String detail(@PathVariable Long id, Model model) {
 		model.addAttribute("v", attendanceService.get(id));
+		model.addAttribute("edits", attendanceService.edits(id));
 		model.addAttribute("admin", true);
 		return "attendance-detail";
+	}
+
+	@GetMapping("/{id}/edit")
+	public String editForm(@PathVariable Long id, Model model) {
+		AttendanceService.View v = attendanceService.get(id);
+		model.addAttribute("v", v);
+		model.addAttribute("clockIn", v.attendance().getClockInAt() == null ? "" : v.attendance().getClockInAt().format(INPUT));
+		model.addAttribute("clockOut", v.attendance().getClockOutAt() == null ? "" : v.attendance().getClockOutAt().format(INPUT));
+		return "admin/attendance-edit";
+	}
+
+	@PostMapping("/{id}/edit")
+	public String edit(@PathVariable Long id, @RequestParam(required = false) String clockIn,
+			@RequestParam(required = false) String clockOut, @RequestParam(required = false) String reason,
+			@AuthenticationPrincipal LoginUser login, HttpServletRequest request, RedirectAttributes redirect) {
+		try {
+			attendanceService.editTimes(id, parse(clockIn), parse(clockOut), reason, actor(login), ClientInfo.from(request));
+			redirect.addFlashAttribute("message", "打刻を修正しました(承認待ちに戻りました)。");
+			return "redirect:/admin/approvals/" + id;
+		} catch (IllegalStateException | IllegalArgumentException | java.time.format.DateTimeParseException e) {
+			redirect.addFlashAttribute("error", e instanceof java.time.format.DateTimeParseException ? "時刻の形式が正しくありません" : e.getMessage());
+			return "redirect:/admin/approvals/" + id + "/edit";
+		} catch (ObjectOptimisticLockingFailureException e) {
+			redirect.addFlashAttribute("error", "他の操作と重なりました。画面を更新して確認してください。");
+			return "redirect:/admin/approvals/" + id + "/edit";
+		}
+	}
+
+	private static final java.time.format.DateTimeFormatter INPUT = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm");
+
+	private static java.time.LocalDateTime parse(String text) {
+		return text == null || text.isBlank() ? null : java.time.LocalDateTime.parse(text);
 	}
 
 	@PostMapping("/{id}/approve")

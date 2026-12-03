@@ -24,8 +24,12 @@ import shift.scheduling.shift_scheduling.audit.ClientInfo;
 import shift.scheduling.shift_scheduling.employee.Employee;
 import shift.scheduling.shift_scheduling.employee.EmployeeRepository;
 import shift.scheduling.shift_scheduling.employee.Role;
+import shift.scheduling.shift_scheduling.report.MonthlyClosingService;
 import shift.scheduling.shift_scheduling.setting.SettingService;
 import shift.scheduling.shift_scheduling.shift.ShiftRepository;
+import shift.scheduling.shift_scheduling.timerecord.RecordType;
+import shift.scheduling.shift_scheduling.timerecord.TimeRecord;
+import shift.scheduling.shift_scheduling.timerecord.TimeRecordRepository;
 import shift.scheduling.shift_scheduling.shifttype.ShiftType;
 import shift.scheduling.shift_scheduling.shifttype.ShiftTypeRepository;
 
@@ -41,6 +45,9 @@ public class AttendanceService {
 	private final ShiftTypeRepository shiftTypeRepository;
 	private final EmployeeRepository employeeRepository;
 	private final SettingService settingService;
+	private final MonthlyClosingService closingService;
+	private final TimeRecordRepository timeRecordRepository;
+	private final TimeRecordEditRepository editRepository;
 	private final AuditLogService auditLogService;
 	private final Clock clock;
 
@@ -56,6 +63,7 @@ public class AttendanceService {
 	/** 出勤の打刻で、未確定の日報を作る。 */
 	@Transactional
 	public DailyAttendance openDraft(Long employeeId, LocalDate workDate, Long shiftId, LocalDateTime clockIn) {
+		closingService.requireOpen(workDate);
 		return repository.save(DailyAttendance.draft(employeeId, workDate, shiftId, clockIn));
 	}
 
@@ -64,36 +72,50 @@ public class AttendanceService {
 	public DailyAttendance submit(Long employeeId, LocalDate workDate, LocalDateTime clockOut) {
 		DailyAttendance a = repository.findByEmployeeIdAndWorkDate(employeeId, workDate)
 				.orElseThrow(() -> new IllegalStateException("出勤の日報が見つかりません"));
-		ShiftType type = a.getShiftId() == null ? null : shiftRepository.findById(a.getShiftId())
-				.flatMap(s -> shiftTypeRepository.findById(s.getShiftTypeId())).orElse(null);
-		WorkTimeCalculator.Schedule schedule = type == null || type.getStartTime() == null ? null
-				: new WorkTimeCalculator.Schedule(type.getStartTime(), type.getEndTime(), type.getBreakMinutes());
-
+		closingService.requireOpen(a.getWorkDate());
+		ShiftType type = lookupType(a);
+		WorkTimeCalculator.Schedule schedule = scheduleOf(type);
 		WorkTimeCalculator.Result result = WorkTimeCalculator.calculate(workDate, a.getClockInAt(), clockOut, schedule);
+		List<AttendanceWarning> warnings = evaluate(a, a.getClockInAt(), clockOut, schedule, result);
+		a.submit(clockOut, schedule, type == null ? null : type.getName(), result, warnings);
+		return a;
+	}
+
+	private ShiftType lookupType(DailyAttendance a) {
+		return a.getShiftId() == null ? null : shiftRepository.findById(a.getShiftId())
+				.flatMap(sh -> shiftTypeRepository.findById(sh.getShiftTypeId())).orElse(null);
+	}
+
+	private static WorkTimeCalculator.Schedule scheduleOf(ShiftType type) {
+		return type == null || type.getStartTime() == null ? null
+				: new WorkTimeCalculator.Schedule(type.getStartTime(), type.getEndTime(), type.getBreakMinutes());
+	}
+
+	/** 警告を判定する(予定外出勤・予定との差・休憩の不足・二重出勤)。 */
+	private List<AttendanceWarning> evaluate(DailyAttendance a, LocalDateTime in, LocalDateTime out,
+			WorkTimeCalculator.Schedule schedule, WorkTimeCalculator.Result result) {
 		List<AttendanceWarning> warnings = new ArrayList<>();
 		if (schedule == null) {
 			warnings.add(AttendanceWarning.UNSCHEDULED);
 		}
-		if (WorkTimeCalculator.largeDifference(workDate, a.getClockInAt(), clockOut, schedule,
-				settingService.scheduleDiffMinutes())) {
+		if (WorkTimeCalculator.largeDifference(a.getWorkDate(), in, out, schedule, settingService.scheduleDiffMinutes())) {
 			warnings.add(AttendanceWarning.SCHEDULE_DIFF);
 		}
 		if (WorkTimeCalculator.breakShort(result.grossMinutes(), result.breakMinutes())) {
 			warnings.add(AttendanceWarning.BREAK_SHORT);
 		}
-		if (overlapsOther(a, clockOut)) {
+		if (overlapsOther(a, in, out)) {
 			warnings.add(AttendanceWarning.DOUBLE_ATTENDANCE);
 		}
-		a.submit(clockOut, schedule, type == null ? null : type.getName(), result, warnings);
-		return a;
+		return warnings;
 	}
 
 	/** 同じ従業員の前後の日の日報と、出勤〜退勤の時間が重なっているか。 */
-	private boolean overlapsOther(DailyAttendance a, LocalDateTime clockOut) {
+	private boolean overlapsOther(DailyAttendance a, LocalDateTime clockIn, LocalDateTime clockOut) {
 		return repository.findByEmployeeIdAndWorkDateBetweenOrderByWorkDateDesc(a.getEmployeeId(),
 				a.getWorkDate().minusDays(1), a.getWorkDate().plusDays(1)).stream()
 				.filter(o -> !o.getId().equals(a.getId()) && o.getClockInAt() != null && o.getClockOutAt() != null)
-				.anyMatch(o -> o.getClockInAt().isBefore(clockOut) && a.getClockInAt().isBefore(o.getClockOutAt()));
+				.anyMatch(o -> o.getClockInAt().isBefore(clockOut) && clockIn.isBefore(o.getClockOutAt()));
 	}
 
 	// ---- 検索 ----
@@ -132,7 +154,6 @@ public class AttendanceService {
 		Map<Long, Employee> employees = employeeRepository.findAllById(
 				list.stream().map(DailyAttendance::getEmployeeId).collect(Collectors.toSet())).stream()
 				.collect(Collectors.toMap(Employee::getId, Function.identity()));
-		LocalDate today = LocalDate.now(clock);
 		return list.stream().map(a -> {
 			Employee e = employees.get(a.getEmployeeId());
 			List<AttendanceWarning> w = new ArrayList<>(a.warningList());
@@ -167,7 +188,8 @@ public class AttendanceService {
 		int skipped = 0;
 		for (View v : views(repository.findAllById(ids))) {
 			DailyAttendance a = v.attendance();
-			if (a.getStatus() != AttendanceStatus.PENDING || v.hasWarnings() || isSelfBlocked(a, actor)) {
+			if (a.getStatus() != AttendanceStatus.PENDING || v.hasWarnings() || isSelfBlocked(a, actor)
+					|| closingService.isClosed(YearMonth.from(a.getWorkDate()))) {
 				skipped++;
 				continue;
 			}
@@ -212,8 +234,85 @@ public class AttendanceService {
 		a.resubmit(text, LocalDateTime.now(clock));
 	}
 
+	/** 変更の対象にする日報。締め済みの月のものは変更できない。 */
+	// ---- 打刻修正(F13) ----
+
+	/**
+	 * 管理者が出勤・退勤の時刻を修正する。元の打刻は残し、修正前後・理由・修正者・日時を履歴に追記する。
+	 * 退勤の打刻漏れ(未確定)に退勤を足す場合は、退勤の打刻も追記して「出勤済み」のままにならないようにする。
+	 * 修正後は承認待ちに戻り、再承認が必要。
+	 */
+	@Transactional
+	public void editTimes(Long id, LocalDateTime in, LocalDateTime out, String reason, Employee actor, ClientInfo client) {
+		String text = requireText(reason, "修正の理由を入力してください");
+		if (in == null || out == null) {
+			throw new IllegalArgumentException("出勤と退勤の時刻を入力してください");
+		}
+		if (!out.isAfter(in)) {
+			throw new IllegalArgumentException("退勤は出勤より後の時刻にしてください");
+		}
+		if (java.time.Duration.between(in, out).toHours() >= 24) {
+			throw new IllegalArgumentException("出勤から退勤までは24時間未満にしてください");
+		}
+		DailyAttendance a = find(id);
+		if (!in.toLocalDate().equals(a.getWorkDate())) {
+			throw new IllegalArgumentException("出勤は勤務日(" + a.getWorkDate() + ")の日付にしてください");
+		}
+		if (a.isPaidLeave()) {
+			throw new IllegalStateException("有給の日報は修正できません");
+		}
+		if (a.getStatus() == AttendanceStatus.APPROVED) {
+			throw new IllegalStateException("承認済みの日報は、承認取消をしてから修正してください");
+		}
+		LocalDateTime beforeIn = a.getClockInAt();
+		LocalDateTime beforeOut = a.getClockOutAt();
+		if (in.equals(beforeIn) && out.equals(beforeOut)) {
+			throw new IllegalArgumentException("時刻が変更されていません");
+		}
+		ShiftType type = lookupType(a);
+		WorkTimeCalculator.Schedule schedule = a.getSnapshotStartTime() != null
+				? new WorkTimeCalculator.Schedule(a.getSnapshotStartTime(), a.getSnapshotEndTime(), a.getSnapshotBreakMinutes())
+				: scheduleOf(type);
+		WorkTimeCalculator.Result result = WorkTimeCalculator.calculate(a.getWorkDate(), in, out, schedule);
+		List<AttendanceWarning> warnings = evaluate(a, in, out, schedule, result);
+		LocalDateTime now = LocalDateTime.now(clock);
+		a.correct(in, out, schedule, type == null ? null : type.getName(), result, warnings, now);
+		if (!in.equals(beforeIn)) {
+			editRepository.save(new TimeRecordEdit(a.getId(), RecordType.CLOCK_IN, beforeIn, in, text, actor.getId(), now));
+		}
+		if (!out.equals(beforeOut)) {
+			editRepository.save(new TimeRecordEdit(a.getId(), RecordType.CLOCK_OUT, beforeOut, out, text, actor.getId(), now));
+		}
+		if (beforeOut == null) {
+			timeRecordRepository.save(new TimeRecord(a.getEmployeeId(), RecordType.CLOCK_OUT, out, a.getWorkDate(), a.getShiftId()));
+		}
+		auditLogService.record(AuditAction.TIME_RECORD_EDIT, AuditResult.SUCCESS, actor.getEmployeeCode(), client,
+				describe(a) + " 出勤 " + beforeIn + " → " + in + " / 退勤 " + beforeOut + " → " + out + " 理由: " + text);
+	}
+
+	@Transactional(readOnly = true)
+	public List<TimeRecordEdit> edits(Long attendanceId) {
+		return editRepository.findByDailyAttendanceIdOrderByIdAsc(attendanceId);
+	}
+
+	// ---- 有給(F11) ----
+
+	/** 有給の承認で、承認済みの日報を自動作成する。その日に日報があれば作らない(呼び出し側で事前に確認する)。 */
+	@Transactional
+	public DailyAttendance createPaidLeave(Long employeeId, LocalDate date, Long shiftId, String shiftName,
+			Employee approver) {
+		closingService.requireOpen(date);
+		if (repository.findByEmployeeIdAndWorkDate(employeeId, date).isPresent()) {
+			throw new IllegalStateException(date + " には既に日報があります");
+		}
+		return repository.save(DailyAttendance.paidLeave(employeeId, date, shiftId, shiftName, approver.getId(),
+				LocalDateTime.now(clock)));
+	}
+
 	private DailyAttendance find(Long id) {
-		return repository.findById(id).orElseThrow(() -> new IllegalArgumentException("日報が見つかりません"));
+		DailyAttendance a = repository.findById(id).orElseThrow(() -> new IllegalArgumentException("日報が見つかりません"));
+		closingService.requireOpen(a.getWorkDate());
+		return a;
 	}
 
 	private String requireText(String text, String message) {

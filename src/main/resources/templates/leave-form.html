@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('有給の申請')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container">
+	<h1>有給の申請</h1>
+	<p class="alert alert-error" th:if="${error}" th:text="${error}">エラー</p>
+	<form class="form" method="post" th:action="@{/leaves}">
+		<label>種別
+			<select name="leaveType">
+				<option th:each="t : ${types}" th:value="${t.name()}" th:text="${t.label}" th:selected="${t.name() == leaveType}">全日</option>
+			</select>
+		</label>
+		<label>開始日
+			<input type="date" name="startDate" th:value="${startDate}" required>
+		</label>
+		<label>終了日(1日だけなら空でも可。午前・午後は1日のみ)
+			<input type="date" name="endDate" th:value="${endDate}">
+		</label>
+		<label>理由(任意)
+			<textarea name="comment" maxlength="500" rows="3" th:text="${comment}"></textarea>
+		</label>
+		<p>
+			<button type="submit" class="btn btn-primary">申請する</button>
+			<a class="btn" th:href="@{/leaves}">戻る</a>
+		</p>
+	</form>
+</main>
+</body>
+</html>

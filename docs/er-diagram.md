@@ -88,6 +88,7 @@ erDiagram
         int overtime_minutes "時間外(分)"
         int late_night_minutes "深夜(分)"
         boolean unscheduled "予定外出勤"
+        boolean paid_leave "有給の承認で自動作成した日報"
         varchar warnings "警告の種類(カンマ区切り)"
         bigint approved_by FK
         timestamp approved_at
@@ -116,6 +117,7 @@ erDiagram
         varchar leave_type "FULL / AM / PM"
         varchar status "PENDING / APPROVED / REJECTED"
         varchar comment "申請理由"
+        varchar reject_reason "却下の理由"
         bigint approved_by FK
         timestamp approved_at
         timestamp created_at

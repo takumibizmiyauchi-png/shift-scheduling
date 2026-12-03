@@ -11,6 +11,17 @@
 		<strong th:text="${monthLabel}">2026年12月</strong>
 		<a class="btn btn-small" th:href="@{/attendances(month=${nextMonth})}">次の月 →</a>
 	</div>
+	<section class="alert alert-info" th:if="${total != null}">
+		<strong>この月の集計(承認済みのみ)</strong>
+		出勤 <span th:text="|${total.workDays}日|">0日</span> /
+		総労働 <span th:text="${@fmt.hm(total.workMinutes)}">0:00</span> /
+		法定内残業 <span th:text="${@fmt.hm(total.legalOvertimeMinutes)}">0:00</span> /
+		時間外 <span th:text="${@fmt.hm(total.overtimeMinutes)}">0:00</span> /
+		深夜 <span th:text="${@fmt.hm(total.lateNightMinutes)}">0:00</span> /
+		有給 <span th:text="|${total.paidLeaveDays}日|">0日</span> /
+		欠勤 <span th:text="|${total.absentDays}日|">0日</span>
+		<span class="badge badge-warn" th:if="${unapproved > 0}" th:text="|未承認 ${unapproved}件|">未承認 1件</span>
+	</section>
 	<table class="table">
 		<thead><tr><th>勤務日</th><th>状態</th><th>出勤</th><th>退勤</th><th>総労働</th><th>差戻し理由</th><th></th></tr></thead>
 		<tbody>

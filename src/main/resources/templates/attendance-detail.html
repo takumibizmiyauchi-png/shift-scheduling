@@ -13,9 +13,9 @@
 		<tr><th>勤務日</th><td th:text="${#temporals.format(v.attendance.workDate, 'yyyy/M/d')}">2026/12/1</td></tr>
 		<tr><th>状態</th><td><span th:class="|badge badge-${v.attendance.status.name().toLowerCase()}|" th:text="${v.attendance.status.label}">承認待ち</span></td></tr>
 		<tr><th>予定</th>
-			<td th:if="${v.attendance.snapshotShiftName != null}"
+			<td th:if="${v.attendance.snapshotStartTime != null}"
 			    th:text="|${v.attendance.snapshotShiftName} ${#temporals.format(v.attendance.snapshotStartTime, 'H:mm')}〜${#temporals.format(v.attendance.snapshotEndTime, 'H:mm')}(休憩${v.attendance.snapshotBreakMinutes}分)|">通常</td>
-			<td th:unless="${v.attendance.snapshotShiftName != null}" th:text="${v.attendance.unscheduled} ? '予定なし(予定外出勤)' : '退勤後に確定します'">予定なし</td></tr>
+			<td th:unless="${v.attendance.snapshotStartTime != null}" th:text="${v.attendance.paidLeave} ? '有給' : (${v.attendance.unscheduled} ? '予定なし(予定外出勤)' : '退勤後に確定します')">予定なし</td></tr>
 		<tr><th>出勤</th><td th:text="${v.attendance.clockInAt != null} ? ${#temporals.format(v.attendance.clockInAt, 'M/d H:mm')} : '-'">12/1 8:00</td></tr>
 		<tr><th>退勤</th><td th:text="${v.attendance.clockOutAt != null} ? ${#temporals.format(v.attendance.clockOutAt, 'M/d H:mm')} : '-'">12/1 17:00</td></tr>
 		<tr><th>総労働時間</th><td th:text="${@fmt.hm(v.attendance.workMinutes)}">8:00</td></tr>
@@ -30,8 +30,27 @@
 		<tr th:if="${v.attendance.resubmitComment != null}"><th>再提出のコメント</th><td th:text="${v.attendance.resubmitComment}">コメント</td></tr>
 	</table>
 
+	<section th:if="${admin and !edits.isEmpty()}">
+		<h2>打刻修正の履歴</h2>
+		<table class="table">
+			<thead><tr><th>修正日時</th><th>種類</th><th>修正前</th><th>修正後</th><th>理由</th></tr></thead>
+			<tbody>
+			<tr th:each="e : ${edits}">
+				<td th:text="${#temporals.format(e.editedAt, 'M/d H:mm')}">12/3 9:00</td>
+				<td th:text="${e.recordType.name() == 'CLOCK_IN'} ? '出勤' : '退勤'">出勤</td>
+				<td th:text="${e.beforeAt != null} ? ${#temporals.format(e.beforeAt, 'M/d H:mm')} : '(打刻なし)'">-</td>
+				<td th:text="${#temporals.format(e.afterAt, 'M/d H:mm')}">8:00</td>
+				<td th:text="${e.reason}">理由</td>
+			</tr>
+			</tbody>
+		</table>
+	</section>
+
 	<!-- 管理者の操作 -->
 	<section th:if="${admin}">
+		<p th:if="${v.attendance.status.name() != 'APPROVED'}">
+			<a class="btn" th:href="@{/admin/approvals/{id}/edit(id=${v.attendance.id})}">打刻を修正する</a>
+		</p>
 		<form th:if="${v.attendance.status.name() == 'PENDING'}" th:action="@{/admin/approvals/{id}/approve(id=${v.attendance.id})}" method="post" class="inline">
 			<button type="submit" class="btn btn-primary">承認</button>
 		</form>

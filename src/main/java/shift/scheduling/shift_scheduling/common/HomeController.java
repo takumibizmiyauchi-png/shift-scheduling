@@ -18,6 +18,7 @@ import shift.scheduling.shift_scheduling.employee.Role;
 public class HomeController {
 
 	private final AttendanceService attendanceService;
+	private final shift.scheduling.shift_scheduling.leave.LeaveService leaveService;
 
 	@GetMapping("/")
 	public String root() {
@@ -29,6 +30,7 @@ public class HomeController {
 		model.addAttribute("rejectedCount", attendanceService.rejectedCount(login.getEmployeeId()));
 		boolean admin = login.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals(Role.ADMIN.authority()));
 		model.addAttribute("pendingCount", admin ? attendanceService.pendingCount() : 0L);
+		model.addAttribute("pendingLeaveCount", admin ? leaveService.pendingCount() : 0L);
 		return "home";
 	}
 }

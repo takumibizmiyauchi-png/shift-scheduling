@@ -16,6 +16,8 @@ public enum AuditAction {
 	CANCEL_APPROVAL("承認取消"),
 	TIME_RECORD_EDIT("打刻修正"),
 	CSV_EXPORT("CSV出力"),
+	LEAVE_APPROVE("有給の承認"),
+	LEAVE_REJECT("有給の却下"),
 	MONTHLY_CLOSE("月次の締め"),
 	MONTHLY_REOPEN("締めの取消");
 

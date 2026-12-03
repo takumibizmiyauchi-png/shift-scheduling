@@ -40,7 +40,6 @@ class ShiftServiceTest {
 
 	private static final AtomicInteger SEQ = new AtomicInteger();
 	private static final ClientInfo CLIENT = new ClientInfo("127.0.0.1", "test");
-	private static final YearMonth MONTH = YearMonth.of(2030, 3);
 
 	@Autowired
 	private MockMvc mockMvc;

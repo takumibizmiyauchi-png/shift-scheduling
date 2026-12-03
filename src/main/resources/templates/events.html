@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('スケジュール')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container container-wide">
+	<p class="back"><a th:href="@{/home}">← ホームへ戻る</a></p>
+	<h1>スケジュール</h1>
+	<p class="alert alert-info" th:if="${message}" th:text="${message}">登録しました。</p>
+	<p class="alert alert-error" th:if="${error}" th:text="${error}">エラー</p>
+	<div class="shift-toolbar">
+		<a class="btn btn-small" th:href="@{/events(month=${prevMonth})}">← 前の月</a>
+		<strong th:text="${monthLabel}">2026年12月</strong>
+		<a class="btn btn-small" th:href="@{/events(month=${nextMonth})}">次の月 →</a>
+		<a class="btn btn-primary btn-small" th:href="@{/events/new}">予定を追加</a>
+	</div>
+	<table class="table">
+		<thead><tr><th>開始</th><th>終了</th><th>タイトル</th><th>持ち主</th><th>公開範囲</th><th></th></tr></thead>
+		<tbody>
+		<tr th:each="v : ${rows}">
+			<td th:text="${#temporals.format(v.event.startAt, 'M/d H:mm')}">12/5 10:00</td>
+			<td th:text="${#temporals.format(v.event.endAt, 'M/d H:mm')}">12/5 11:00</td>
+			<td th:text="${v.event.title}">打合せ</td>
+			<td th:text="${v.ownerName}">山田 太郎</td>
+			<td th:text="${v.event.visibility.label}">全員</td>
+			<td>
+				<a class="btn btn-small" th:if="${v.editable}" th:href="@{/events/{id}/edit(id=${v.event.id})}">編集</a>
+				<form class="inline" th:if="${v.editable}" method="post" th:action="@{/events/{id}/delete(id=${v.event.id})}"
+				      onsubmit="return confirm('この予定を削除します。よろしいですか?');">
+					<button type="submit" class="btn btn-small">削除</button>
+				</form>
+			</td>
+		</tr>
+		<tr th:if="${rows.isEmpty()}"><td colspan="6">この月の予定はありません。</td></tr>
+		</tbody>
+	</table>
+</main>
+</body>
+</html>

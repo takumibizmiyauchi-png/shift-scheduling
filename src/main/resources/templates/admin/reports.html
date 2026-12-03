@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('月次集計・CSV・締め')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container container-wide">
+	<p class="back"><a th:href="@{/home}">← ホームへ戻る</a></p>
+	<h1>月次集計・CSV・締め</h1>
+	<p class="alert alert-info" th:if="${message}" th:text="${message}">締めました。</p>
+	<p class="alert alert-error" th:if="${error}" th:text="${error}">エラー</p>
+
+	<div class="shift-toolbar">
+		<a class="btn btn-small" th:href="@{/admin/reports(month=${prevMonth})}">← 前の月</a>
+		<strong th:text="${monthLabel}">2026年12月</strong>
+		<a class="btn btn-small" th:href="@{/admin/reports(month=${nextMonth})}">次の月 →</a>
+		<span class="shift-status">
+			<span class="badge badge-approved" th:if="${closed}">締め済み</span>
+			<span class="badge badge-warn" th:unless="${closed}">未締め</span>
+			<span class="badge badge-warn" th:if="${summary.unapprovedCount() > 0}" th:text="|未承認 ${summary.unapprovedCount()}件|">未承認 1件</span>
+		</span>
+	</div>
+
+	<p class="alert alert-error" th:if="${summary.pendingCount() > 0}"
+	   th:text="|承認待ちが${summary.pendingCount()}件残っています。承認するまでCSVは出力できません。|">承認待ちが残っています。</p>
+	<p class="alert alert-info" th:if="${summary.pendingCount() == 0 and summary.unapprovedCount() > 0}"
+	   th:text="|未確定 ${summary.draftCount()}件・差戻し ${summary.rejectedCount()}件が残っています(集計には含まれません)。|">未承認が残っています。</p>
+
+	<p class="note">集計するのは<strong>承認済み</strong>の日報だけです。有給日数は有給のシフトの数、欠勤日数は勤務の予定があったのに日報が無い日(今日より前)の数です。</p>
+
+	<table class="table">
+		<thead>
+		<tr><th>社員ID</th><th>氏名</th><th>出勤日数</th><th>総労働</th><th>所定内</th><th>法定内残業</th><th>時間外</th><th>深夜</th><th>有給</th><th>欠勤</th></tr>
+		</thead>
+		<tbody>
+		<tr th:each="r : ${summary.rows}">
+			<td th:text="${r.employeeCode}">A001</td>
+			<td th:text="${r.employeeName}">山田 太郎</td>
+			<td th:text="${r.workDays}">0</td>
+			<td th:text="${@fmt.hm(r.workMinutes)}">0:00</td>
+			<td th:text="${@fmt.hm(r.scheduledMinutes)}">0:00</td>
+			<td th:text="${@fmt.hm(r.legalOvertimeMinutes)}">0:00</td>
+			<td th:text="${@fmt.hm(r.overtimeMinutes)}">0:00</td>
+			<td th:text="${@fmt.hm(r.lateNightMinutes)}">0:00</td>
+			<td th:text="${r.paidLeaveDays}">0</td>
+			<td th:text="${r.absentDays}">0</td>
+		</tr>
+		<tr th:if="${summary.rows.isEmpty()}"><td colspan="10">この月に在籍している従業員がいません。</td></tr>
+		</tbody>
+	</table>
+
+	<section>
+		<h2>給与連携CSV</h2>
+		<p>
+			<a class="btn btn-primary" th:if="${summary.pendingCount() == 0}"
+			   th:href="@{/admin/reports/csv(month=${month})}"
+			   th:attr="onclick=${summary.unapprovedCount() > 0} ? 'return confirm(\'未承認の日報が残っています(集計に含まれません)。出力しますか?\');' : null">CSVを出力(UTF-8・BOM付き)</a>
+			<span class="note" th:if="${summary.pendingCount() > 0}">承認待ちが残っているため出力できません。</span>
+		</p>
+	</section>
+
+	<section>
+		<h2>月次の締め</h2>
+		<form th:if="${!closed}" th:action="@{/admin/reports/close}" method="post">
+			<input type="hidden" name="month" th:value="${month}">
+			<button type="submit" class="btn btn-primary"
+			        th:attr="onclick=${summary.pendingCount() > 0} ? 'return confirm(\'承認待ちが残っています。このまま締めると、この月の日報は変更できなくなります。締めますか?\');' : 'return confirm(\'この月を締めます。締めた月の日報は変更できません。よろしいですか?\');'">この月を締める</button>
+		</form>
+		<form th:if="${closed}" th:action="@{/admin/reports/reopen}" method="post">
+			<input type="hidden" name="month" th:value="${month}">
+			<label>取消の理由(必須)<br>
+				<input type="text" name="reason" maxlength="500" required size="50">
+			</label>
+			<button type="submit" class="btn"
+			        onclick="return confirm('締めを取り消します。よろしいですか?');">締めを取り消す</button>
+		</form>
+
+		<h3>締め・取消の履歴</h3>
+		<table class="table">
+			<thead><tr><th>締めた日時</th><th>締めた人</th><th>取消日時</th><th>取消した人</th><th>取消の理由</th></tr></thead>
+			<tbody>
+			<tr th:each="h : ${history}">
+				<td th:text="${#temporals.format(h.closing.closedAt, 'yyyy/M/d H:mm')}">2026/12/1 9:00</td>
+				<td th:text="${h.closedByName}">山田 太郎</td>
+				<td th:text="${h.closing.reopenedAt != null} ? ${#temporals.format(h.closing.reopenedAt, 'yyyy/M/d H:mm')} : '(締め中)'">-</td>
+				<td th:text="${h.reopenedByName}"></td>
+				<td th:text="${h.closing.reopenReason}"></td>
+			</tr>
+			<tr th:if="${history.isEmpty()}"><td colspan="5">履歴はありません。</td></tr>
+			</tbody>
+		</table>
+	</section>
+</main>
+</body>
+</html>

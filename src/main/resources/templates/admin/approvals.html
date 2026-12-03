@@ -47,7 +47,7 @@
 				<td th:text="${#temporals.format(v.attendance.workDate, 'M/d')}">12/1</td>
 				<td th:text="${v.employeeName}">山田 太郎</td>
 				<td><span th:class="|badge badge-${v.attendance.status.name().toLowerCase()}|" th:text="${v.attendance.status.label}">承認待ち</span></td>
-				<td th:text="${v.attendance.snapshotShiftName != null} ? |${v.attendance.snapshotShiftName} ${#temporals.format(v.attendance.snapshotStartTime, 'H:mm')}-${#temporals.format(v.attendance.snapshotEndTime, 'H:mm')}| : '予定なし'">通常</td>
+				<td th:text="${v.attendance.snapshotStartTime != null} ? |${v.attendance.snapshotShiftName} ${#temporals.format(v.attendance.snapshotStartTime, 'H:mm')}-${#temporals.format(v.attendance.snapshotEndTime, 'H:mm')}| : (${v.attendance.paidLeave} ? '有給' : '予定なし')">通常</td>
 				<td th:text="${v.attendance.clockInAt != null} ? ${#temporals.format(v.attendance.clockInAt, 'H:mm')} : '-'">8:00</td>
 				<td th:text="${v.attendance.clockOutAt != null} ? ${#temporals.format(v.attendance.clockOutAt, 'M/d H:mm')} : '-'">17:00</td>
 				<td th:text="${@fmt.hm(v.attendance.workMinutes)}">8:00</td>

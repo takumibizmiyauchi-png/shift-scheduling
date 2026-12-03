@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('予定の登録・編集')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container">
+	<h1 th:text="${editId} == null ? '予定の追加' : '予定の編集'">予定の追加</h1>
+	<p class="alert alert-error" th:if="${error}" th:text="${error}">エラー</p>
+	<form class="form" method="post" th:object="${form}"
+	      th:action="${editId} == null ? @{/events} : @{/events/{id}(id=${editId})}">
+		<label>タイトル
+			<input type="text" th:field="*{title}" maxlength="100" required>
+		</label>
+		<label>開始
+			<input type="datetime-local" th:field="*{startAt}" required>
+		</label>
+		<label>終了
+			<input type="datetime-local" th:field="*{endAt}" required>
+		</label>
+		<label>公開範囲
+			<select th:field="*{visibility}">
+				<option th:each="v : ${visibilities}" th:value="${v.name()}" th:text="${v.label}">本人のみ</option>
+			</select>
+		</label>
+		<label th:if="${!owners.isEmpty() and editId == null}">持ち主(管理者は全員分を登録できます)
+			<select th:field="*{employeeId}">
+				<option th:each="o : ${owners}" th:value="${o.id}" th:text="|${o.name}(${o.employeeCode})|">山田 太郎</option>
+			</select>
+		</label>
+		<p>
+			<button type="submit" class="btn btn-primary">保存</button>
+			<a class="btn" th:href="@{/events}">戻る</a>
+		</p>
+	</form>
+</main>
+</body>
+</html>

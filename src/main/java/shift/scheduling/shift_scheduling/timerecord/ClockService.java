@@ -17,6 +17,7 @@ import shift.scheduling.shift_scheduling.audit.AuditResult;
 import shift.scheduling.shift_scheduling.audit.ClientInfo;
 import shift.scheduling.shift_scheduling.employee.Employee;
 import shift.scheduling.shift_scheduling.employee.EmployeeRepository;
+import shift.scheduling.shift_scheduling.report.MonthlyClosingService;
 import shift.scheduling.shift_scheduling.shift.Shift;
 import shift.scheduling.shift_scheduling.shift.ShiftRepository;
 import shift.scheduling.shift_scheduling.shifttype.ShiftCategory;
@@ -36,6 +37,7 @@ public class ClockService {
 	private final ShiftTypeRepository shiftTypeRepository;
 	private final EmployeeRepository employeeRepository;
 	private final AttendanceService attendanceService;
+	private final MonthlyClosingService closingService;
 	private final AuditLogService auditLogService;
 	private final Clock clock;
 
@@ -80,6 +82,12 @@ public class ClockService {
 		if (!e.isEnabled() || !e.isEmployedOn(today)) {
 			throw reject(e, AuditAction.CLOCK_IN, client, "在籍期間外のため出勤できません");
 		}
+		if (attendanceService.findByEmployeeAndDate(employeeId, today).map(x -> x.isPaidLeave()).orElse(false)) {
+			throw reject(e, AuditAction.CLOCK_IN, client, "本日は有給のため出勤登録できません");
+		}
+		if (closingService.isClosed(java.time.YearMonth.from(today))) {
+			throw reject(e, AuditAction.CLOCK_IN, client, "この月は締め済みのため出勤できません");
+		}
 		ClockState state = stateOf(timeRecordRepository.findFirstByEmployeeIdOrderByRecordedAtDescIdDesc(employeeId), today);
 		if (state != ClockState.NOT_CLOCKED_IN) {
 			throw reject(e, AuditAction.CLOCK_IN, client,
@@ -105,6 +113,9 @@ public class ClockService {
 			throw reject(e, AuditAction.CLOCK_OUT, client, "出勤の記録がないため退勤できません");
 		}
 		TimeRecord in = last.get();
+		if (closingService.isClosed(java.time.YearMonth.from(in.getWorkDate()))) {
+			throw reject(e, AuditAction.CLOCK_OUT, client, "この月は締め済みのため退勤できません。管理者に連絡してください");
+		}
 		TimeRecord saved = timeRecordRepository.save(
 				new TimeRecord(employeeId, RecordType.CLOCK_OUT, now, in.getWorkDate(), in.getShiftId()));
 		attendanceService.submit(employeeId, in.getWorkDate(), now);

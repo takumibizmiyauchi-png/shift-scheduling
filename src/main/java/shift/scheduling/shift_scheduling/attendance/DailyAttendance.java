@@ -67,6 +67,10 @@ public class DailyAttendance {
 	@Column(nullable = false)
 	private boolean unscheduled;
 
+	/** 有給の承認で自動作成した日報(打刻・勤務時間なし)。出勤日数には数えない。 */
+	@Column(nullable = false)
+	private boolean paidLeave;
+
 	/** 警告の種類(カンマ区切り)。 */
 	@Column(length = 200)
 	private String warnings;
@@ -103,6 +107,55 @@ public class DailyAttendance {
 		a.createdAt = clockIn;
 		a.updatedAt = clockIn;
 		return a;
+	}
+
+	/** 有給の承認で、承認済みの日報を自動作成する。 */
+	public static DailyAttendance paidLeave(Long employeeId, LocalDate workDate, Long shiftId, String shiftName,
+			Long approverId, LocalDateTime now) {
+		DailyAttendance a = new DailyAttendance();
+		a.employeeId = employeeId;
+		a.workDate = workDate;
+		a.shiftId = shiftId;
+		a.snapshotShiftName = shiftName;
+		a.paidLeave = true;
+		a.unscheduled = false;
+		a.status = AttendanceStatus.APPROVED;
+		a.workMinutes = 0;
+		a.scheduledMinutes = 0;
+		a.legalOvertimeMinutes = 0;
+		a.overtimeMinutes = 0;
+		a.lateNightMinutes = 0;
+		a.approvedBy = approverId;
+		a.approvedAt = now;
+		a.createdAt = now;
+		a.updatedAt = now;
+		return a;
+	}
+
+	/** 管理者の打刻修正。時刻と計算結果を置き換えて「承認待ち」にする(承認済みは先に承認取消が必要)。 */
+	public void correct(LocalDateTime in, LocalDateTime out, WorkTimeCalculator.Schedule schedule, String shiftName,
+			WorkTimeCalculator.Result result, List<AttendanceWarning> warningList, LocalDateTime now) {
+		if (status == AttendanceStatus.APPROVED || paidLeave) {
+			throw new IllegalStateException("この日報は修正できません(現在: " + status.getLabel() + ")");
+		}
+		this.clockInAt = in;
+		this.clockOutAt = out;
+		if (schedule != null && snapshotStartTime == null) {
+			this.snapshotShiftName = shiftName;
+			this.snapshotStartTime = schedule.start();
+			this.snapshotEndTime = schedule.end();
+			this.snapshotBreakMinutes = schedule.breakMinutes();
+		}
+		this.workMinutes = result.workMinutes();
+		this.scheduledMinutes = result.scheduledMinutes();
+		this.legalOvertimeMinutes = result.legalOvertimeMinutes();
+		this.overtimeMinutes = result.overtimeMinutes();
+		this.lateNightMinutes = result.lateNightMinutes();
+		this.warnings = warningList.stream().map(Enum::name).collect(Collectors.joining(","));
+		this.status = AttendanceStatus.PENDING;
+		this.rejectReason = null;
+		this.resubmitComment = null;
+		this.updatedAt = now;
 	}
 
 	/** 退勤の打刻で、計算結果を持って「承認待ち」にする。 */
@@ -145,6 +198,9 @@ public class DailyAttendance {
 	/** 承認を取り消して、承認待ちに戻す。 */
 	public void cancelApproval(LocalDateTime now) {
 		requireStatus(AttendanceStatus.APPROVED);
+		if (paidLeave) {
+			throw new IllegalStateException("有給の日報は承認取消できません。有給申請の側で調整してください");
+		}
 		this.status = AttendanceStatus.PENDING;
 		this.approvedBy = null;
 		this.approvedAt = null;

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('打刻の修正')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container">
+	<h1>打刻の修正</h1>
+	<p class="alert alert-error" th:if="${error}" th:text="${error}">エラー</p>
+	<p th:text="|${v.employeeName}(${v.employeeCode}) ${#temporals.format(v.attendance.workDate, 'yyyy/M/d')} の勤務|">山田 太郎</p>
+	<p class="note">元の打刻は残り、修正前後と理由が履歴に記録されます。修正すると「承認待ち」に戻るので、あらためて承認してください。退勤の打刻漏れは、退勤の時刻を入れると補えます。</p>
+	<form class="form" method="post" th:action="@{/admin/approvals/{id}/edit(id=${v.attendance.id})}">
+		<label>出勤
+			<input type="datetime-local" name="clockIn" th:value="${clockIn}" required>
+		</label>
+		<label>退勤
+			<input type="datetime-local" name="clockOut" th:value="${clockOut}" required>
+		</label>
+		<label>修正の理由(必須)
+			<textarea name="reason" maxlength="500" rows="3" required></textarea>
+		</label>
+		<p>
+			<button type="submit" class="btn btn-primary">修正する</button>
+			<a class="btn" th:href="@{/admin/approvals/{id}(id=${v.attendance.id})}">戻る</a>
+		</p>
+	</form>
+</main>
+</body>
+</html>
