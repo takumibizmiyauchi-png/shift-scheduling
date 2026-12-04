@@ -19,6 +19,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import lombok.RequiredArgsConstructor;
 import shift.scheduling.shift_scheduling.auth.LoginUser;
 import shift.scheduling.shift_scheduling.common.MonthParam;
+import shift.scheduling.shift_scheduling.report.MonthlyClosingService;
 import shift.scheduling.shift_scheduling.report.MonthlyReportService;
 
 /** 自分の勤務日報(全員、F07)。状態と差戻し理由の確認、コメントを付けた再提出。 */
@@ -29,6 +30,7 @@ public class AttendanceController {
 
 	private final AttendanceService attendanceService;
 	private final MonthlyReportService reportService;
+	private final MonthlyClosingService closingService;
 	private final Clock clock;
 
 	@GetMapping
@@ -48,7 +50,9 @@ public class AttendanceController {
 
 	@GetMapping("/{id}")
 	public String detail(@PathVariable Long id, @AuthenticationPrincipal LoginUser login, Model model) {
-		model.addAttribute("v", own(id, login));
+		AttendanceService.View v = own(id, login);
+		model.addAttribute("v", v);
+		model.addAttribute("closed", closingService.isClosed(YearMonth.from(v.attendance().getWorkDate())));
 		model.addAttribute("admin", false);
 		return "attendance-detail";
 	}

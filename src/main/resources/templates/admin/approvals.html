@@ -28,7 +28,8 @@
 	<form th:action="@{/admin/approvals/bulk}" method="post">
 		<input type="hidden" name="month" th:value="${month}">
 		<input type="hidden" name="status" th:value="${status}">
-		<p>
+		<p class="alert alert-info" th:if="${closed}">この月は締め済みのため、承認などの変更はできません。</p>
+		<p th:unless="${closed}">
 			<button type="submit" class="btn btn-primary btn-small"
 			        onclick="return confirm('選んだ日報を承認します。よろしいですか?');">選んだ日報を一括承認</button>
 			<small class="note">警告のある日報は選べません。1件ずつ確認して承認してください。</small>
@@ -43,7 +44,7 @@
 			<tbody>
 			<tr th:each="v : ${rows}">
 				<td><input type="checkbox" name="ids" th:value="${v.attendance.id}"
-				           th:disabled="${v.attendance.status.name() != 'PENDING' or v.hasWarnings()}"></td>
+				           th:disabled="${v.attendance.status.name() != 'PENDING' or v.hasWarnings() or closed}"></td>
 				<td th:text="${#temporals.format(v.attendance.workDate, 'M/d')}">12/1</td>
 				<td th:text="${v.employeeName}">山田 太郎</td>
 				<td><span th:class="|badge badge-${v.attendance.status.name().toLowerCase()}|" th:text="${v.attendance.status.label}">承認待ち</span></td>

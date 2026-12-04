@@ -3,6 +3,7 @@ package shift.scheduling.shift_scheduling.report;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -232,6 +233,31 @@ class MonthlyReportTest {
 		assertThat(closingRepository.findByTargetMonthOrderByIdDesc(month.toString())).hasSize(2);
 		assertThat(audits(AuditAction.MONTHLY_CLOSE)).isGreaterThanOrEqualTo(2);
 		assertThat(audits(AuditAction.MONTHLY_REOPEN)).isGreaterThanOrEqualTo(1);
+	}
+
+	@Test
+	@DisplayName("締めた月は、日報の詳細と一覧に承認などの操作を表示しない")
+	void closedMonthHidesButtons() throws Exception {
+		YearMonth month = YearMonth.of(2031, 9);
+		LocalDate day = LocalDate.of(2031, 9, 2);
+		Employee e = newEmployee("非表示 六郎");
+		assign(e, day, "通常");
+		DailyAttendance a = punch(e, day);
+		LoginUser adminUser = login(admin());
+		String approveUrl = "/admin/approvals/" + a.getId() + "/approve";
+
+		mockMvc.perform(get("/admin/approvals/" + a.getId()).with(user(adminUser)))
+				.andExpect(content().string(containsString(approveUrl)));
+		closingService.close(month, admin(), CLIENT);
+		mockMvc.perform(get("/admin/approvals/" + a.getId()).with(user(adminUser)))
+				.andExpect(status().isOk())
+				.andExpect(content().string(containsString("締め済み")))
+				.andExpect(content().string(not(containsString(approveUrl))));
+		mockMvc.perform(get("/admin/approvals").param("month", month.toString()).with(user(adminUser)))
+				.andExpect(content().string(containsString("締め済み")))
+				.andExpect(content().string(not(containsString("選んだ日報を一括承認"))));
+		mockMvc.perform(get("/attendances/" + a.getId()).with(user(login(e))))
+				.andExpect(status().isOk()).andExpect(content().string(containsString("締め済み")));
 	}
 
 	@Test

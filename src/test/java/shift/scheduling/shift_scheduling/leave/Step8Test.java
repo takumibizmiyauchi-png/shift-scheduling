@@ -289,6 +289,25 @@ class Step8Test {
 		return f;
 	}
 
+	@Test
+	@DisplayName("スケジュールのカレンダー: 予定を表示し、自分のシフトは確定した月だけ表示する")
+	void eventCalendar() throws Exception {
+		Employee e = newEmployee(Role.STAFF);
+		YearMonth month = YearMonth.of(2033, 2);
+		assign(e, month.atDay(8), "遅番");
+		eventService.create(form("歓迎会", "2033-02-10T18:00", "2033-02-10T20:00", "PRIVATE", null), e);
+
+		mockMvc.perform(get("/events").param("month", "2033-02").with(user(login(e)))).andExpect(status().isOk())
+				.andExpect(content().string(containsString("18:00 歓迎会")))
+				.andExpect(content().string(org.hamcrest.Matchers.not(containsString("シフト: 遅番"))));
+
+		shiftService.confirm(month, admin(), CLIENT);
+		mockMvc.perform(get("/events").param("month", "2033-02").with(user(login(e)))).andExpect(status().isOk())
+				.andExpect(content().string(containsString("シフト: 遅番")));
+		mockMvc.perform(get("/events/new").param("date", "2033-02-10").with(user(login(e))))
+				.andExpect(content().string(containsString("2033-02-10T09:00")));
+	}
+
 	// ---- 画面 ----
 
 	@Test

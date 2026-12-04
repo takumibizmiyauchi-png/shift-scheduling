@@ -22,6 +22,7 @@ import shift.scheduling.shift_scheduling.auth.LoginUser;
 import shift.scheduling.shift_scheduling.common.MonthParam;
 import shift.scheduling.shift_scheduling.employee.Employee;
 import shift.scheduling.shift_scheduling.employee.EmployeeRepository;
+import shift.scheduling.shift_scheduling.report.MonthlyClosingService;
 
 /** 勤務実績の承認(管理者用、F07)。 */
 @Controller
@@ -31,6 +32,7 @@ public class AdminApprovalController {
 
 	private final AttendanceService attendanceService;
 	private final EmployeeRepository employeeRepository;
+	private final MonthlyClosingService closingService;
 	private final Clock clock;
 
 	@GetMapping
@@ -46,13 +48,16 @@ public class AdminApprovalController {
 		model.addAttribute("status", st == null ? "" : st.name());
 		model.addAttribute("statuses", AttendanceStatus.values());
 		model.addAttribute("rows", rows);
+		model.addAttribute("closed", closingService.isClosed(ym));
 		model.addAttribute("pendingTotal", attendanceService.pendingCount());
 		return "admin/approvals";
 	}
 
 	@GetMapping("/{id}")
 	public String detail(@PathVariable Long id, Model model) {
-		model.addAttribute("v", attendanceService.get(id));
+		AttendanceService.View v = attendanceService.get(id);
+		model.addAttribute("v", v);
+		model.addAttribute("closed", closingService.isClosed(YearMonth.from(v.attendance().getWorkDate())));
 		model.addAttribute("edits", attendanceService.edits(id));
 		model.addAttribute("admin", true);
 		return "attendance-detail";

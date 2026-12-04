@@ -3,6 +3,13 @@ package shift.scheduling.shift_scheduling.event;
 import java.time.Clock;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -21,6 +28,7 @@ import shift.scheduling.shift_scheduling.common.MonthParam;
 import shift.scheduling.shift_scheduling.employee.Employee;
 import shift.scheduling.shift_scheduling.employee.EmployeeRepository;
 import shift.scheduling.shift_scheduling.employee.Role;
+import shift.scheduling.shift_scheduling.shift.ShiftService;
 
 /** スケジュール(全員、F12)。 */
 @Controller
@@ -32,6 +40,7 @@ public class EventController {
 
 	private final EventService eventService;
 	private final EmployeeRepository employeeRepository;
+	private final ShiftService shiftService;
 	private final Clock clock;
 
 	@GetMapping
@@ -41,16 +50,60 @@ public class EventController {
 		model.addAttribute("prevMonth", ym.minusMonths(1).toString());
 		model.addAttribute("nextMonth", ym.plusMonths(1).toString());
 		model.addAttribute("monthLabel", ym.getYear() + "年" + ym.getMonthValue() + "月");
-		model.addAttribute("rows", eventService.month(ym, actor(login)));
+		List<EventService.View> rows = eventService.month(ym, actor(login));
+		ShiftService.ConfirmationStatus confirmation = shiftService.status(ym);
+		model.addAttribute("rows", rows);
+		model.addAttribute("confirmation", confirmation);
+		model.addAttribute("weeks", weeks(ym, rows,
+				confirmation.confirmed() ? shiftService.myCells(login.getEmployeeId(), ym) : List.of()));
+		model.addAttribute("today", LocalDate.now(clock));
 		return "events";
 	}
 
+	/** カレンダーの1日分。shift は、確定した月の自分のシフトが入っている日だけ。 */
+	public record Day(LocalDate date, ShiftService.Cell shift, List<EventService.View> events) {
+	}
+
+	/** 月曜始まりの週ごとの行。月の前後は null で埋める。日をまたぐ予定は、重なるすべての日に出す。 */
+	private static List<List<Day>> weeks(YearMonth ym, List<EventService.View> events, List<ShiftService.Cell> cells) {
+		Map<LocalDate, ShiftService.Cell> shifts = cells.stream().filter(c -> c.employed() && !c.label().isEmpty())
+				.collect(Collectors.toMap(ShiftService.Cell::date, Function.identity()));
+		List<Day> days = new ArrayList<>();
+		for (int i = 1; i < ym.atDay(1).getDayOfWeek().getValue(); i++) {
+			days.add(null);
+		}
+		for (LocalDate d = ym.atDay(1); !d.isAfter(ym.atEndOfMonth()); d = d.plusDays(1)) {
+			LocalDate date = d;
+			days.add(new Day(date, shifts.get(date), events.stream()
+					.filter(v -> v.event().getStartAt().isBefore(date.plusDays(1).atStartOfDay())
+							&& v.event().getEndAt().isAfter(date.atStartOfDay()))
+					.toList()));
+		}
+		while (days.size() % 7 != 0) {
+			days.add(null);
+		}
+		List<List<Day>> weeks = new ArrayList<>();
+		for (int i = 0; i < days.size(); i += 7) {
+			weeks.add(days.subList(i, i + 7));
+		}
+		return weeks;
+	}
+
 	@GetMapping("/new")
-	public String newForm(@AuthenticationPrincipal LoginUser login, Model model) {
+	public String newForm(@RequestParam(required = false) String date, @AuthenticationPrincipal LoginUser login, Model model) {
 		EventForm f = new EventForm();
 		String now = java.time.LocalDateTime.now(clock).withMinute(0).withSecond(0).withNano(0).format(INPUT);
-		f.setStartAt(now);
-		f.setEndAt(java.time.LocalDateTime.parse(now).plusHours(1).format(INPUT));
+		java.time.LocalDateTime start = java.time.LocalDateTime.parse(now);
+		// カレンダーの日付から来たときは、その日の9時にする
+		if (date != null) {
+			try {
+				start = LocalDate.parse(date).atTime(9, 0);
+			} catch (DateTimeParseException e) {
+				// 不正な日付は無視して現在の時刻を使う
+			}
+		}
+		f.setStartAt(start.format(INPUT));
+		f.setEndAt(start.plusHours(1).format(INPUT));
 		f.setEmployeeId(login.getEmployeeId());
 		return form(model, f, null, login);
 	}

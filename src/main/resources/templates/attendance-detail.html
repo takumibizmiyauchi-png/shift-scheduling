@@ -8,6 +8,8 @@
 	<p class="alert alert-info" th:if="${message}" th:text="${message}">完了しました。</p>
 	<p class="alert alert-error" th:if="${error}" th:text="${error}">エラー</p>
 
+	<p class="alert alert-info" th:if="${closed}">この月は締め済みのため、変更できません。</p>
+
 	<table class="table detail">
 		<tr><th>従業員</th><td th:text="|${v.employeeName}(${v.employeeCode})|">山田 太郎</td></tr>
 		<tr><th>勤務日</th><td th:text="${#temporals.format(v.attendance.workDate, 'yyyy/M/d')}">2026/12/1</td></tr>
@@ -48,6 +50,7 @@
 
 	<!-- 管理者の操作 -->
 	<section th:if="${admin}">
+		<th:block th:unless="${closed}">
 		<p th:if="${v.attendance.status.name() != 'APPROVED'}">
 			<a class="btn" th:href="@{/admin/approvals/{id}/edit(id=${v.attendance.id})}">打刻を修正する</a>
 		</p>
@@ -64,12 +67,13 @@
 			</label>
 			<button type="submit" class="btn">差し戻す</button>
 		</form>
+		</th:block>
 		<p><a th:href="@{/admin/approvals(month=${#temporals.format(v.attendance.workDate, 'yyyy-MM')})}">← 一覧へ戻る</a></p>
 	</section>
 
 	<!-- 本人の操作 -->
 	<section th:unless="${admin}">
-		<form th:if="${v.attendance.status.name() == 'REJECTED'}" th:action="@{/attendances/{id}/resubmit(id=${v.attendance.id})}" method="post" class="form">
+		<form th:if="${v.attendance.status.name() == 'REJECTED' and !closed}" th:action="@{/attendances/{id}/resubmit(id=${v.attendance.id})}" method="post" class="form">
 			<p class="note">時刻の修正が必要な場合は、コメントに内容を書いて再提出してください(時刻の修正は管理者が行います)。</p>
 			<label>再提出のコメント(必須)
 				<textarea name="comment" maxlength="500" rows="3" required></textarea>

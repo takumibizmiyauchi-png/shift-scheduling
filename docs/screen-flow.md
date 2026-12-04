@@ -18,9 +18,8 @@ flowchart LR
     subgraph staff["全員(STAFF・ADMIN)"]
         clock["出勤登録<br/>/clock<br/>スマホ対応"]
         shifts["シフト閲覧<br/>/shifts<br/>タブ:自分 / 全員"]
-        myatt["自分の勤務日報<br/>/attendances<br/>状態・差戻し理由"]
+        myatt["自分の勤務日報・月次集計<br/>/attendances<br/>状態・差戻し理由・月の合計"]
         myattDetail["日報の詳細・再提出<br/>/attendances/{id}"]
-        mysum["自分の月次集計<br/>/summary"]
         leaves["有給申請一覧<br/>/leaves"]
         leaveNew["有給申請<br/>/leaves/new"]
         events["スケジュール<br/>/events"]
@@ -36,13 +35,13 @@ flowchart LR
         employeeEdit["従業員の登録・編集<br/>/admin/employees/new<br/>/admin/employees/{id}/edit"]
         shiftTypes["勤務形態一覧<br/>/admin/shift-types<br/>並び替え"]
         shiftTypeEdit["勤務形態の登録・編集<br/>/admin/shift-types/new<br/>/admin/shift-types/{id}/edit"]
-        summary["月次集計<br/>/admin/summary<br/>未承認N件の表示"]
+        summary["月次集計<br/>/admin/reports<br/>未承認N件の表示"]
         leaveApprovals["有給の承認<br/>/admin/leaves"]
         auditLogs["監査ログ<br/>/admin/audit-logs"]
-        settings["設定<br/>/admin/settings"]
+        settings["設定(未作成)<br/>/admin/settings"]
     end
 
-    home --> clock & shifts & myatt & mysum & leaves & events
+    home --> clock & shifts & myatt & leaves & events
     myatt --> myattDetail
     leaves --> leaveNew
     events --> eventEdit
@@ -73,11 +72,10 @@ flowchart LR
 | ホーム | `/home` | ― | 権限に応じたメニュー。承認待ち・差戻しの件数をバッジで表示 |
 | 出勤登録 | `/clock` | F06 | 状態に応じて「出勤」か「退勤」の1ボタンだけ表示。スマホで1画面に収める |
 | シフト閲覧 | `/shifts?view=mine` / `/shifts?view=all` | F05 | タブで「自分(月カレンダー)」と「全員(表・読み取り専用)」を切り替え |
-| 自分の勤務日報 | `/attendances` | F07 | 自分の日報の状態と差戻し理由を確認 |
+| 自分の勤務日報・月次集計 | `/attendances` | F07、F08 | 自分の日報の状態と差戻し理由、承認済みの勤務時間の月の合計を確認 |
 | 日報の詳細・再提出 | `/attendances/{id}` | F07 | 差戻しへのコメントを付けて再提出(承認待ちへ戻す) |
-| 自分の月次集計 | `/summary` | F08 | 承認済みの勤務時間の内訳を月ごとに確認 |
 | 有給申請一覧・申請 | `/leaves`、`/leaves/new` | F11 | 日付と種別を申請し、結果を確認 |
-| スケジュール | `/events`、`/events/new`、`/events/{id}/edit` | F12 | 予定の登録・編集。公開範囲は本人のみ / 全員 |
+| スケジュール | `/events`、`/events/new`、`/events/{id}/edit` | F12 | 月カレンダーと一覧。確定した月の自分のシフトも表示。予定の登録・編集(公開範囲は本人のみ / 全員) |
 
 ### 管理者だけが使う画面(PC)
 
@@ -89,10 +87,10 @@ flowchart LR
 | 打刻修正 | `/admin/approvals/{id}/edit` | F13 | 修正後の時刻と理由を入力。保存後は承認待ちに戻る |
 | 従業員一覧・登録・編集 | `/admin/employees`、`.../new`、`.../{id}/edit` | F02、F01 | 登録・編集・無効化・ロック解除 |
 | 勤務形態一覧・登録・編集 | `/admin/shift-types`、`.../new`、`.../{id}/edit` | F03 | 追加・編集・並び替え・無効化 |
-| 月次集計 | `/admin/summary` | F08、F10、F14 | 全員分の集計、CSV出力、月次の締め、締めの取消(理由必須・確認ダイアログあり) |
+| 月次集計 | `/admin/reports` | F08、F10、F14 | 全員分の集計、CSV出力、月次の締め、締めの取消(理由必須・確認ダイアログあり) |
 | 有給の承認 | `/admin/leaves` | F11 | 承認 / 却下。承認するとシフトと日報を自動作成 |
 | 監査ログ | `/admin/audit-logs` | F09 | 期間・社員ID・操作種別で絞り込み |
-| 設定 | `/admin/settings` | ― | 割増率、ロックアウト、警告の閾値、CSV形式 |
+| 設定(未作成) | `/admin/settings` | ― | 割増率、ロックアウト、警告の閾値、CSV形式 |
 
 ## 出勤登録画面のボタンの切り替わり
 

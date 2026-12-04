@@ -14,6 +14,36 @@
 		<a class="btn btn-small" th:href="@{/events(month=${nextMonth})}">次の月 →</a>
 		<a class="btn btn-primary btn-small" th:href="@{/events/new}">予定を追加</a>
 	</div>
+	<p class="note" th:if="${!confirmation.confirmed()}">この月のシフトは未確定のため、カレンダーに表示していません。</p>
+	<p class="note" th:if="${confirmation.confirmed()}">「シフト」は確定した月の自分のシフトです。日付の数字を押すと、その日の予定を追加できます。</p>
+	<p class="alert alert-warn" th:if="${confirmation.confirmed() and confirmation.modifiedAfter()}">確定後にシフトが変更されています(再確定前の最新の内容を表示しています)。</p>
+
+	<table class="calendar">
+		<thead>
+		<tr><th>月</th><th>火</th><th>水</th><th>木</th><th>金</th><th class="weekend">土</th><th class="weekend">日</th></tr>
+		</thead>
+		<tbody>
+		<tr th:each="week : ${weeks}">
+			<td th:each="d : ${week}" th:class="${d == null} ? 'cal-empty' : 'cal-day'"
+			    th:classappend="${d != null and d.date == today} ? 'cal-today'">
+				<th:block th:if="${d != null}">
+					<a class="cal-date" th:href="@{/events/new(date=${d.date})}" th:text="${d.date.dayOfMonth}">1</a>
+					<span class="cal-shift" th:if="${d.shift != null}" th:text="|シフト: ${d.shift.label}|"
+					      th:style="|background:${d.shift.color}|">シフト: 通常</span>
+					<th:block th:each="v : ${d.events}">
+						<a class="cal-event" th:if="${v.editable}" th:href="@{/events/{id}/edit(id=${v.event.id})}"
+						   th:title="|${v.ownerName}: ${v.event.title}|"
+						   th:text="|${v.event.startAt.toLocalDate() == d.date ? #temporals.format(v.event.startAt, 'H:mm') : '(続き)'} ${v.event.title}|">10:00 打合せ</a>
+						<span class="cal-event" th:unless="${v.editable}" th:title="|${v.ownerName}: ${v.event.title}|"
+						      th:text="|${v.event.startAt.toLocalDate() == d.date ? #temporals.format(v.event.startAt, 'H:mm') : '(続き)'} ${v.event.title}|">10:00 会議</span>
+					</th:block>
+				</th:block>
+			</td>
+		</tr>
+		</tbody>
+	</table>
+
+	<h2>この月の予定の一覧</h2>
 	<table class="table">
 		<thead><tr><th>開始</th><th>終了</th><th>タイトル</th><th>持ち主</th><th>公開範囲</th><th></th></tr></thead>
 		<tbody>
