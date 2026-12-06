@@ -60,7 +60,18 @@ public class MonthlyReportService {
 	}
 
 	/** 月の集計と、未承認の件数。 */
-	public record Summary(YearMonth month, List<Row> rows, long draftCount, long pendingCount, long rejectedCount) {
+	public record Summary(YearMonth month, List<Row> rows, long draftCount, long pendingCount, long rejectedCount,
+			int overtimeLimitMinutes) {
+
+		/** 労務チェック(F15): 承認済みの時間外が月の上限を超えているか。 */
+		public boolean overLimit(Row r) {
+			return r.overtimeMinutes() > overtimeLimitMinutes;
+		}
+
+		/** 上限を超えた従業員の数。 */
+		public long overLimitCount() {
+			return rows.stream().filter(this::overLimit).count();
+		}
 
 		/** 承認済みでない日報の件数(未確定・承認待ち・差戻し)。 */
 		public long unapprovedCount() {
@@ -73,7 +84,7 @@ public class MonthlyReportService {
 		LocalDate to = month.atEndOfMonth();
 		List<DailyAttendance> attendances = attendanceRepository.findByWorkDateBetweenOrderByWorkDateAscEmployeeIdAsc(from, to);
 		return new Summary(month, rows(month, attendances, null), count(attendances, AttendanceStatus.DRAFT),
-				count(attendances, AttendanceStatus.PENDING), count(attendances, AttendanceStatus.REJECTED));
+				count(attendances, AttendanceStatus.PENDING), count(attendances, AttendanceStatus.REJECTED), overtimeLimitMinutes());
 	}
 
 	/** 本人の1か月分(1行)と、本人の未承認の件数。 */
@@ -81,7 +92,11 @@ public class MonthlyReportService {
 		List<DailyAttendance> attendances = attendanceRepository.findByEmployeeIdAndWorkDateBetweenOrderByWorkDateDesc(
 				employeeId, month.atDay(1), month.atEndOfMonth());
 		return new Summary(month, rows(month, attendances, employeeId), count(attendances, AttendanceStatus.DRAFT),
-				count(attendances, AttendanceStatus.PENDING), count(attendances, AttendanceStatus.REJECTED));
+				count(attendances, AttendanceStatus.PENDING), count(attendances, AttendanceStatus.REJECTED), overtimeLimitMinutes());
+	}
+
+	private int overtimeLimitMinutes() {
+		return settingService.getInt(SettingKey.LABOR_OVERTIME_LIMIT_HOURS) * 60;
 	}
 
 	private static long count(List<DailyAttendance> list, AttendanceStatus status) {

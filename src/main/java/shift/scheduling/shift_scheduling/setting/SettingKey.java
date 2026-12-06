@@ -19,6 +19,8 @@ public enum SettingKey {
 			List.of("MONDAY"), false),
 	SHIFT_MIN_DAYS_OFF_PER_WEEK("shift.min_days_off_per_week", "1", "1週間に必要な休日の日数", "日", Kind.INTEGER, 1, 7,
 			List.of(), false),
+	LABOR_OVERTIME_LIMIT_HOURS("labor.overtime_limit_hours", "45", "月の時間外労働の上限(超えると要注意)", "時間", Kind.INTEGER, 1, 200,
+			List.of(), true),
 	CSV_ALLOW_WITH_PENDING("csv.allow_with_pending", "false", "承認待ちが残る月のCSV出力", "", Kind.BOOLEAN, 0, 0,
 			List.of(), true),
 	CSV_PROFILE("csv.profile", "standard", "使うCSV形式", "", Kind.CHOICE, 0, 0, List.of("standard"), true);

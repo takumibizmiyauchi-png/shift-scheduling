@@ -25,6 +25,9 @@
 	<p class="alert alert-info" th:if="${summary.pendingCount() == 0 and summary.unapprovedCount() > 0}"
 	   th:text="|未確定 ${summary.draftCount()}件・差戻し ${summary.rejectedCount()}件が残っています(集計には含まれません)。|">未承認が残っています。</p>
 
+	<p class="alert alert-error" th:if="${summary.overLimitCount() > 0}"
+	   th:text="|時間外労働が上限(${@fmt.hm(summary.overtimeLimitMinutes)})を超えた従業員が${summary.overLimitCount()}人います。表の「要注意」を確認してください。|">要注意</p>
+
 	<p class="note">集計するのは<strong>承認済み</strong>の日報だけです。有給日数は有給のシフトの数、欠勤日数は勤務の予定があったのに日報が無い日(今日より前)の数です。</p>
 
 	<table class="table">
@@ -32,14 +35,14 @@
 		<tr><th>社員ID</th><th>氏名</th><th>出勤日数</th><th>総労働</th><th>所定内</th><th>法定内残業</th><th>時間外</th><th>深夜</th><th>有給</th><th>欠勤</th></tr>
 		</thead>
 		<tbody>
-		<tr th:each="r : ${summary.rows}">
+		<tr th:each="r : ${summary.rows}" th:classappend="${summary.overLimit(r)} ? 'row-warn'">
 			<td th:text="${r.employeeCode}">A001</td>
 			<td th:text="${r.employeeName}">山田 太郎</td>
 			<td th:text="${r.workDays}">0</td>
 			<td th:text="${@fmt.hm(r.workMinutes)}">0:00</td>
 			<td th:text="${@fmt.hm(r.scheduledMinutes)}">0:00</td>
 			<td th:text="${@fmt.hm(r.legalOvertimeMinutes)}">0:00</td>
-			<td th:text="${@fmt.hm(r.overtimeMinutes)}">0:00</td>
+			<td><span th:text="${@fmt.hm(r.overtimeMinutes)}">0:00</span> <span class="badge badge-warn" th:if="${summary.overLimit(r)}">要注意</span></td>
 			<td th:text="${@fmt.hm(r.lateNightMinutes)}">0:00</td>
 			<td th:text="${r.paidLeaveDays}">0</td>
 			<td th:text="${r.absentDays}">0</td>
