@@ -11,11 +11,24 @@
 		<label>タイトル
 			<input type="text" th:field="*{title}" maxlength="100" required>
 		</label>
+		<label>種別
+			<select th:field="*{eventTypeId}">
+				<option value="">(なし)</option>
+				<option th:each="t : ${eventTypes}" th:value="${t.id}" th:text="${t.name}">ミーティング</option>
+			</select>
+			<small class="note"><a th:href="@{/events/types}">種別を追加・編集する</a></small>
+		</label>
 		<label>開始
 			<input type="datetime-local" th:field="*{startAt}" required>
 		</label>
 		<label>終了
 			<input type="datetime-local" th:field="*{endAt}" required>
+		</label>
+		<label>場所
+			<input type="text" th:field="*{location}" maxlength="100">
+		</label>
+		<label>メモ
+			<textarea th:field="*{memo}" rows="4" maxlength="1000"></textarea>
 		</label>
 		<label>公開範囲
 			<select th:field="*{visibility}">

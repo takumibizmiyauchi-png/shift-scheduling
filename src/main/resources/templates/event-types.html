@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('予定の種別')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container">
+	<p class="back"><a th:href="@{/events}">← スケジュールへ戻る</a></p>
+	<h1>予定の種別</h1>
+	<p class="alert alert-info" th:if="${message}" th:text="${message}">追加しました。</p>
+	<p class="alert alert-error" th:if="${error}" th:text="${error}">エラー</p>
+	<p class="note">予定に付ける種別です。「全員共通」は変更できません。自分用の種別は、自分だけに表示され、追加・編集・無効化できます(無効にしても、過去の予定の表示は変わりません)。</p>
+
+	<table class="table">
+		<thead><tr><th>色</th><th>名前</th><th>区分</th><th>状態</th><th></th></tr></thead>
+		<tbody>
+		<tr th:each="t : ${types}">
+			<td><span class="swatch" th:style="|background:${t.color}|"></span></td>
+			<td th:if="${t.shared}" th:text="${t.name}">ミーティング</td>
+			<td th:unless="${t.shared}" colspan="1">
+				<form class="inline" method="post" th:action="@{/events/types/{id}(id=${t.id})}">
+					<input type="text" name="name" th:value="${t.name}" maxlength="30" required aria-label="種別の名前">
+					<input type="color" name="color" th:value="${t.color}" aria-label="色">
+					<button type="submit" class="btn btn-small">更新</button>
+				</form>
+			</td>
+			<td th:text="${t.shared} ? '全員共通' : '自分用'">全員共通</td>
+			<td>
+				<span th:if="${t.active}" class="badge badge-ok">有効</span>
+				<span th:unless="${t.active}" class="badge badge-muted">無効</span>
+			</td>
+			<td>
+				<form class="inline" th:unless="${t.shared}" method="post" th:action="@{/events/types/{id}/active(id=${t.id})}">
+					<button type="submit" class="btn btn-small" th:text="${t.active} ? '無効にする' : '有効にする'">無効にする</button>
+				</form>
+			</td>
+		</tr>
+		</tbody>
+	</table>
+
+	<h2>自分用の種別を追加</h2>
+	<form class="form" method="post" th:action="@{/events/types}">
+		<label>名前
+			<input type="text" name="name" maxlength="30" required>
+		</label>
+		<label>色
+			<input type="color" name="color" value="#3b82f6">
+		</label>
+		<p><button type="submit" class="btn btn-primary">追加</button></p>
+	</form>
+</main>
+</body>
+</html>

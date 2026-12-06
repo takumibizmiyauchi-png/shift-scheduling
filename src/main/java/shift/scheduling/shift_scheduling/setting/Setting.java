@@ -38,4 +38,9 @@ public class Setting {
 		this.description = key.description();
 		this.updatedAt = now;
 	}
+
+	public void update(String value, LocalDateTime now) {
+		this.settingValue = value;
+		this.updatedAt = now;
+	}
 }

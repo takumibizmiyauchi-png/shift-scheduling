@@ -1,5 +1,6 @@
 package shift.scheduling.shift_scheduling.event;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
@@ -21,22 +22,43 @@ import shift.scheduling.shift_scheduling.employee.Role;
 public class EventService {
 
 	public static final int MAX_TITLE = 100;
+	public static final int MAX_LOCATION = 100;
+	public static final int MAX_MEMO = 1000;
 
 	private final EventRepository repository;
 	private final EmployeeRepository employeeRepository;
+	private final EventTypeRepository typeRepository;
 
-	public record View(Event event, String ownerName, boolean editable) {
+	/** type は種別を付けていない予定では null。 */
+	public record View(Event event, String ownerName, boolean editable, EventType type, boolean mine) {
 	}
 
 	/** その月に重なる予定のうち、見られるもの。 */
 	@Transactional(readOnly = true)
 	public List<View> month(YearMonth month, Employee viewer) {
-		List<Event> list = repository.findByStartAtLessThanAndEndAtGreaterThanEqualOrderByStartAtAscIdAsc(
-				month.plusMonths(1).atDay(1).atStartOfDay(), month.atDay(1).atStartOfDay());
+		return range(month.atDay(1).atStartOfDay(), month.plusMonths(1).atDay(1).atStartOfDay(), viewer);
+	}
+
+	/** 指定の日(日付が変わるまで)に重なる予定のうち、本人が見られるもの(出勤時の表示、今日の予定用)。 */
+	@Transactional(readOnly = true)
+	public List<View> day(Long employeeId, LocalDate date) {
+		Employee viewer = employeeRepository.findById(employeeId).orElseThrow();
+		return range(date.atStartOfDay(), date.plusDays(1).atStartOfDay(), viewer);
+	}
+
+	/** from 以上 to 未満に重なる予定のうち、見られるもの。 */
+	@Transactional(readOnly = true)
+	public List<View> range(LocalDateTime from, LocalDateTime to, Employee viewer) {
+		List<Event> list = repository.findByStartAtLessThanAndEndAtGreaterThanEqualOrderByStartAtAscIdAsc(to, from);
 		Map<Long, String> names = employeeRepository.findAll().stream()
 				.collect(Collectors.toMap(Employee::getId, Employee::getName, (a, b) -> a));
+		Map<Long, EventType> types = typeRepository.findAll().stream()
+				.collect(Collectors.toMap(EventType::getId, t -> t));
 		return list.stream().filter(e -> e.visibleTo(viewer.getId()))
-				.map(e -> new View(e, names.getOrDefault(e.getEmployeeId(), "不明"), canEdit(e, viewer))).toList();
+				.map(e -> new View(e, names.getOrDefault(e.getEmployeeId(), "不明"), canEdit(e, viewer),
+						e.getEventTypeId() == null ? null : types.get(e.getEventTypeId()),
+						e.getEmployeeId().equals(viewer.getId())))
+				.toList();
 	}
 
 	@Transactional(readOnly = true)
@@ -56,7 +78,9 @@ public class EventService {
 	public Event create(EventForm f, Employee actor) {
 		Parsed p = parse(f);
 		Long owner = ownerOf(f, actor);
-		return repository.save(new Event(owner, actor.getId(), p.start, p.end, p.title, p.visibility));
+		Event e = new Event(owner, actor.getId(), p.start, p.end, p.title, p.visibility);
+		e.change(p.start, p.end, p.title, p.visibility, p.location, p.memo, typeIdFor(f, actor));
+		return repository.save(e);
 	}
 
 	@Transactional
@@ -64,7 +88,7 @@ public class EventService {
 		Event e = get(id, actor);
 		requireEditable(e, actor);
 		Parsed p = parse(f);
-		e.change(p.start, p.end, p.title, p.visibility);
+		e.change(p.start, p.end, p.title, p.visibility, p.location, p.memo, typeIdFor(f, actor, e));
 	}
 
 	@Transactional
@@ -94,7 +118,27 @@ public class EventService {
 				.orElseThrow(() -> new IllegalArgumentException("従業員が見つかりません")).getId();
 	}
 
-	private record Parsed(String title, LocalDateTime start, LocalDateTime end, EventVisibility visibility) {
+	/** 登録時: 種別は、本人が使える有効なものだけ付けられる。 */
+	private Long typeIdFor(EventForm f, Employee actor) {
+		return typeIdFor(f, actor, null);
+	}
+
+	/** 編集時: すでに付いている種別は、無効になっていてもそのまま残せる。 */
+	private Long typeIdFor(EventForm f, Employee actor, Event current) {
+		Long id = f.getEventTypeId();
+		if (id == null) {
+			return null;
+		}
+		if (current != null && id.equals(current.getEventTypeId())) {
+			return id;
+		}
+		EventType t = typeRepository.findById(id).filter(x -> x.usableBy(actor.getId()) && x.isActive())
+				.orElseThrow(() -> new IllegalArgumentException("種別が正しくありません"));
+		return t.getId();
+	}
+
+	private record Parsed(String title, LocalDateTime start, LocalDateTime end, EventVisibility visibility,
+			String location, String memo) {
 	}
 
 	private Parsed parse(EventForm f) {
@@ -122,6 +166,18 @@ public class EventService {
 		} catch (IllegalArgumentException | NullPointerException ex) {
 			throw new IllegalArgumentException("公開範囲が正しくありません");
 		}
-		return new Parsed(title, start, end, v);
+		String location = blankToNull(f.getLocation());
+		if (location != null && location.length() > MAX_LOCATION) {
+			throw new IllegalArgumentException("場所は" + MAX_LOCATION + "文字以内にしてください");
+		}
+		String memo = blankToNull(f.getMemo());
+		if (memo != null && memo.length() > MAX_MEMO) {
+			throw new IllegalArgumentException("メモは" + MAX_MEMO + "文字以内にしてください");
+		}
+		return new Parsed(title, start, end, v, location, memo);
+	}
+
+	private static String blankToNull(String s) {
+		return s == null || s.isBlank() ? null : s.trim();
 	}
 }

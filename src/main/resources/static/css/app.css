@@ -203,3 +203,17 @@ a.btn { text-decoration: none; display: inline-block; }
 /* スケジュールのカレンダー */
 a.cal-date { text-decoration: none; }
 .cal-event { display: block; margin-top: 0.2rem; padding: 0.1rem 0.3rem; border-radius: 4px; background: #eff6ff; color: #1e40af; font-size: 0.75rem; text-align: left; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+input[aria-invalid=true] { border: 2px solid var(--color-danger); }
+
+/* スケジュール: 本日・今週の予定、種別 */
+.today-box { background: #fff; border: 1px solid var(--color-border); border-radius: 8px; padding: 0.5rem 1rem 0.75rem; margin: 0.75rem 0; }
+.today-box h2 { font-size: 1.05rem; margin: 0.5rem 0 0.25rem; }
+.today-box h3 { font-size: 0.95rem; margin: 0.5rem 0 0.15rem; }
+.today-box h3.week-today { color: var(--color-primary, #1d4ed8); }
+.ev-list { list-style: none; padding: 0; margin: 0; }
+.ev-line { padding: 0.2rem 0; border-bottom: 1px solid #f1f5f9; }
+.ev-line:last-child { border-bottom: none; }
+.ev-time { display: inline-block; min-width: 3.8rem; font-variant-numeric: tabular-nums; }
+.ev-meta { color: var(--color-muted); font-size: 0.85rem; margin-left: 0.4rem; }
+.ev-memo { display: block; color: var(--color-muted); font-size: 0.85rem; margin-left: 3.8rem; white-space: pre-wrap; }
+.swatch-small { width: 0.8rem; height: 0.8rem; margin: 0 0.25rem; }

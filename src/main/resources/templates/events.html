@@ -13,7 +13,29 @@
 		<strong th:text="${monthLabel}">2026年12月</strong>
 		<a class="btn btn-small" th:href="@{/events(month=${nextMonth})}">次の月 →</a>
 		<a class="btn btn-primary btn-small" th:href="@{/events/new}">予定を追加</a>
+		<a class="btn btn-small" th:href="@{/events/types}">種別の管理</a>
 	</div>
+
+	<section class="today-box">
+		<h2 th:text="|本日の予定(${#temporals.format(today, 'M/d')})|">本日の予定</h2>
+		<ul class="ev-list" th:if="${!todayEvents.isEmpty()}">
+			<th:block th:each="v : ${todayEvents}"><li th:replace="~{fragments/event-line :: line(${v}, ${today})}"></li></th:block>
+		</ul>
+		<p class="note" th:if="${todayEvents.isEmpty()}">本日の予定はありません。</p>
+	</section>
+	<section class="today-box">
+		<h2>今週の予定</h2>
+		<th:block th:each="d : ${weekDays}">
+			<div class="week-row" th:if="${!d.events.isEmpty()}">
+				<h3 th:classappend="${d.date == today} ? 'week-today'"
+				    th:text="|${#temporals.format(d.date, 'M/d')}(${#temporals.dayOfWeekNameShort(d.date)})|">12/6(日)</h3>
+				<ul class="ev-list">
+					<th:block th:each="v : ${d.events}"><li th:replace="~{fragments/event-line :: line(${v}, ${d.date})}"></li></th:block>
+				</ul>
+			</div>
+		</th:block>
+		<p class="note" th:if="${#lists.isEmpty(weekDays.?[!events.isEmpty()])}">今週の予定はありません。</p>
+	</section>
 	<p class="note" th:if="${!confirmation.confirmed()}">この月のシフトは未確定のため、カレンダーに表示していません。</p>
 	<p class="note" th:if="${confirmation.confirmed()}">「シフト」は確定した月の自分のシフトです。日付の数字を押すと、その日の予定を追加できます。</p>
 	<p class="alert alert-warn" th:if="${confirmation.confirmed() and confirmation.modifiedAfter()}">確定後にシフトが変更されています(再確定前の最新の内容を表示しています)。</p>
@@ -32,9 +54,11 @@
 					      th:style="|background:${d.shift.color}|">シフト: 通常</span>
 					<th:block th:each="v : ${d.events}">
 						<a class="cal-event" th:if="${v.editable}" th:href="@{/events/{id}/edit(id=${v.event.id})}"
+						   th:style="${v.type != null} ? |border-left: 4px solid ${v.type.color}|"
 						   th:title="|${v.ownerName}: ${v.event.title}|"
 						   th:text="|${v.event.startAt.toLocalDate() == d.date ? #temporals.format(v.event.startAt, 'H:mm') : '(続き)'} ${v.event.title}|">10:00 打合せ</a>
-						<span class="cal-event" th:unless="${v.editable}" th:title="|${v.ownerName}: ${v.event.title}|"
+						<span class="cal-event" th:unless="${v.editable}"
+						      th:style="${v.type != null} ? |border-left: 4px solid ${v.type.color}|" th:title="|${v.ownerName}: ${v.event.title}|"
 						      th:text="|${v.event.startAt.toLocalDate() == d.date ? #temporals.format(v.event.startAt, 'H:mm') : '(続き)'} ${v.event.title}|">10:00 会議</span>
 					</th:block>
 				</th:block>
@@ -45,12 +69,17 @@
 
 	<h2>この月の予定の一覧</h2>
 	<table class="table">
-		<thead><tr><th>開始</th><th>終了</th><th>タイトル</th><th>持ち主</th><th>公開範囲</th><th></th></tr></thead>
+		<thead><tr><th>開始</th><th>終了</th><th>種別</th><th>タイトル</th><th>場所</th><th>持ち主</th><th>公開範囲</th><th></th></tr></thead>
 		<tbody>
 		<tr th:each="v : ${rows}">
 			<td th:text="${#temporals.format(v.event.startAt, 'M/d H:mm')}">12/5 10:00</td>
 			<td th:text="${#temporals.format(v.event.endAt, 'M/d H:mm')}">12/5 11:00</td>
+			<td>
+				<span class="swatch swatch-small" th:if="${v.type != null}" th:style="|background:${v.type.color}|"></span>
+				<span th:text="${v.type != null} ? ${v.type.name} : '-'">納期</span>
+			</td>
 			<td th:text="${v.event.title}">打合せ</td>
+			<td th:text="${v.event.location} ?: '-'">会議室</td>
 			<td th:text="${v.ownerName}">山田 太郎</td>
 			<td th:text="${v.event.visibility.label}">全員</td>
 			<td>
@@ -61,7 +90,7 @@
 				</form>
 			</td>
 		</tr>
-		<tr th:if="${rows.isEmpty()}"><td colspan="6">この月の予定はありません。</td></tr>
+		<tr th:if="${rows.isEmpty()}"><td colspan="8">この月の予定はありません。</td></tr>
 		</tbody>
 	</table>
 </main>

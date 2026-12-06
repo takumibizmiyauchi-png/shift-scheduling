@@ -12,4 +12,7 @@ public class EventForm {
 	private String endAt;
 	private String visibility = "PRIVATE";
 	private Long employeeId;
+	private String location;
+	private String memo;
+	private Long eventTypeId;
 }

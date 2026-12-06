@@ -20,6 +20,8 @@ erDiagram
     employees ||--o{ leave_requests : "申請する"
     employees |o--o{ leave_requests : "承認する"
     employees ||--o{ events : "持つ"
+    employees |o--o{ event_types : "自分用を持つ"
+    event_types |o--o{ events : "種別"
     employees ||--o{ monthly_closings : "締める・取り消す"
     employees ||--o{ shift_confirmations : "確定する"
 
@@ -131,6 +133,18 @@ erDiagram
         timestamp end_at
         varchar title
         varchar visibility "PRIVATE / PUBLIC"
+        varchar location "場所(空可)"
+        varchar memo "メモ(空可)"
+        bigint event_type_id FK "種別(空可)"
+    }
+
+    event_types {
+        bigint id PK
+        bigint employee_id FK "空なら全員共通、あれば本人用"
+        varchar name "種別の名前"
+        varchar color "#rrggbb"
+        int display_order
+        boolean active "無効化(物理削除しない)"
     }
 
     monthly_closings {

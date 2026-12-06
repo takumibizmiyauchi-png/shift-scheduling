@@ -19,7 +19,8 @@ public enum AuditAction {
 	LEAVE_APPROVE("有給の承認"),
 	LEAVE_REJECT("有給の却下"),
 	MONTHLY_CLOSE("月次の締め"),
-	MONTHLY_REOPEN("締めの取消");
+	MONTHLY_REOPEN("締めの取消"),
+	SETTING_UPDATE("設定変更");
 
 	private final String label;
 

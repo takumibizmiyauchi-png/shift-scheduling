@@ -25,6 +25,15 @@
 	</form>
 	<p th:if="${status.state.name() == 'DONE'}" class="clock-done">本日の打刻は完了しました</p>
 
+	<section class="today-box" th:if="${status.state.name() == 'CLOCKED_IN'}">
+		<h2>本日の予定</h2>
+		<ul class="ev-list" th:if="${!todayEvents.isEmpty()}">
+			<th:block th:each="v : ${todayEvents}"><li th:replace="~{fragments/event-line :: line(${v}, ${status.workDate})}"></li></th:block>
+		</ul>
+		<p class="note" th:if="${todayEvents.isEmpty()}">本日の予定はありません。</p>
+		<p class="note"><a th:href="@{/events}">スケジュールを開く</a></p>
+	</section>
+
 	<section class="clock-records" th:if="${!status.records.isEmpty()}">
 		<h2>この勤務日の打刻</h2>
 		<ul>

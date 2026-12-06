@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('設定')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header}"></header>
+<main class="container">
+	<p class="back"><a th:href="@{/home}">← ホームへ戻る</a></p>
+	<h1>設定</h1>
+	<p class="alert alert-info" th:if="${message}" th:text="${message}">設定を保存しました。</p>
+	<p class="alert alert-error" th:if="${!errors.isEmpty()}">入力に誤りがあります。保存されていません。赤い項目を直してください。</p>
+	<p class="note">変更は保存した直後から反映されます。変更内容は監査ログに記録されます。「未実装」の項目は、値は保存できますが、その値を使う機能がまだ実装されていません。</p>
+
+	<form method="post" th:action="@{/admin/settings}">
+		<table class="table">
+			<thead>
+			<tr><th>項目</th><th>現在の値</th><th>初期値</th><th>入力できる範囲</th></tr>
+			</thead>
+			<tbody>
+			<tr th:each="r : ${rows}">
+				<td>
+					<span th:text="${r.key.description}">ロックまでの失敗回数</span>
+					<small class="badge badge-muted" th:unless="${r.key.inUse}">未実装</small>
+				</td>
+				<td>
+					<th:block th:with="val=${inputs.containsKey(r.key.key)} ? ${inputs.get(r.key.key)} : ${r.value}">
+						<select th:if="${r.key.kind.name == 'BOOLEAN'}" th:name="${r.key.key}">
+							<option value="true" th:selected="${val == 'true'}">する</option>
+							<option value="false" th:selected="${val == 'false'}">しない</option>
+						</select>
+						<select th:if="${r.key.kind.name == 'CHOICE'}" th:name="${r.key.key}">
+							<option th:each="c : ${r.key.choices}" th:value="${c}" th:text="${c}" th:selected="${val == c}">standard</option>
+						</select>
+						<input th:if="${r.key.kind.name == 'INTEGER' or r.key.kind.name == 'DECIMAL'}"
+						       type="text" inputmode="decimal" size="8" th:name="${r.key.key}" th:value="${val}"
+						       th:aria-invalid="${errors.containsKey(r.key.key)}">
+					</th:block>
+					<span th:text="${r.key.unit}">回</span>
+					<span class="field-error" th:if="${errors.containsKey(r.key.key)}" th:text="${errors.get(r.key.key)}">エラー</span>
+				</td>
+				<td th:text="${r.key.defaultValue}">5</td>
+				<td th:text="${r.key.rangeText}">1〜20</td>
+			</tr>
+			</tbody>
+		</table>
+		<p><button type="submit" class="btn btn-primary">保存</button></p>
+	</form>
+</main>
+</body>
+</html>

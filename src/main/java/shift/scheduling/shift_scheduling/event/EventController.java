@@ -1,6 +1,8 @@
 package shift.scheduling.shift_scheduling.event;
 
 import java.time.Clock;
+import java.time.DayOfWeek;
+import java.time.temporal.TemporalAdjusters;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.time.LocalDate;
@@ -39,6 +41,7 @@ public class EventController {
 	private static final DateTimeFormatter INPUT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm");
 
 	private final EventService eventService;
+	private final EventTypeService typeService;
 	private final EmployeeRepository employeeRepository;
 	private final ShiftService shiftService;
 	private final Clock clock;
@@ -56,8 +59,25 @@ public class EventController {
 		model.addAttribute("confirmation", confirmation);
 		model.addAttribute("weeks", weeks(ym, rows,
 				confirmation.confirmed() ? shiftService.myCells(login.getEmployeeId(), ym) : List.of()));
-		model.addAttribute("today", LocalDate.now(clock));
+		LocalDate today = LocalDate.now(clock);
+		model.addAttribute("today", today);
+		// 本日と今週(月曜始まり)の予定。月をまたぐ週は、この画面の月と関係なく表示する
+		LocalDate monday = today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
+		List<EventService.View> weekRows = eventService.range(monday.atStartOfDay(),
+				monday.plusDays(7).atStartOfDay(), actor(login));
+		model.addAttribute("todayEvents", overlapping(weekRows, today));
+		List<Day> weekDays = new ArrayList<>();
+		for (int i = 0; i < 7; i++) {
+			weekDays.add(new Day(monday.plusDays(i), null, overlapping(weekRows, monday.plusDays(i))));
+		}
+		model.addAttribute("weekDays", weekDays);
 		return "events";
+	}
+
+	/** その日に重なる予定。 */
+	private static List<EventService.View> overlapping(List<EventService.View> events, LocalDate date) {
+		return events.stream().filter(v -> v.event().getStartAt().isBefore(date.plusDays(1).atStartOfDay())
+				&& v.event().getEndAt().isAfter(date.atStartOfDay())).toList();
 	}
 
 	/** カレンダーの1日分。shift は、確定した月の自分のシフトが入っている日だけ。 */
@@ -74,10 +94,7 @@ public class EventController {
 		}
 		for (LocalDate d = ym.atDay(1); !d.isAfter(ym.atEndOfMonth()); d = d.plusDays(1)) {
 			LocalDate date = d;
-			days.add(new Day(date, shifts.get(date), events.stream()
-					.filter(v -> v.event().getStartAt().isBefore(date.plusDays(1).atStartOfDay())
-							&& v.event().getEndAt().isAfter(date.atStartOfDay()))
-					.toList()));
+			days.add(new Day(date, shifts.get(date), overlapping(events, date)));
 		}
 		while (days.size() % 7 != 0) {
 			days.add(null);
@@ -130,6 +147,9 @@ public class EventController {
 		f.setEndAt(e.getEndAt().format(INPUT));
 		f.setVisibility(e.getVisibility().name());
 		f.setEmployeeId(e.getEmployeeId());
+		f.setLocation(e.getLocation());
+		f.setMemo(e.getMemo());
+		f.setEventTypeId(e.getEventTypeId());
 		return form(model, f, id, login);
 	}
 
@@ -161,6 +181,7 @@ public class EventController {
 		model.addAttribute("form", f);
 		model.addAttribute("editId", editId);
 		model.addAttribute("visibilities", EventVisibility.values());
+		model.addAttribute("eventTypes", typeService.optionsFor(login.getEmployeeId(), f.getEventTypeId()));
 		boolean admin = actor(login).getRole() == Role.ADMIN;
 		model.addAttribute("owners", admin ? eventService.owners() : java.util.List.of());
 		return "event-form";

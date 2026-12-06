@@ -4,6 +4,7 @@
 <body>
 <header th:replace="~{fragments/layout :: header}"></header>
 <main class="container">
+	<p class="back"><a th:href="@{/home}">← ホームへ戻る</a></p>
 	<h1>監査ログ</h1>
 
 	<form th:action="@{/admin/audit-logs}" method="get" class="filter">

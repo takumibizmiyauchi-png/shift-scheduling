@@ -1,6 +1,7 @@
 package shift.scheduling.shift_scheduling.timerecord;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 import org.springframework.dao.DataIntegrityViolationException;
@@ -16,6 +17,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import shift.scheduling.shift_scheduling.audit.ClientInfo;
 import shift.scheduling.shift_scheduling.auth.LoginUser;
+import shift.scheduling.shift_scheduling.event.EventService;
 
 /** 出勤登録(全員、スマホ対応、F06)。 */
 @Controller
@@ -24,12 +26,15 @@ import shift.scheduling.shift_scheduling.auth.LoginUser;
 public class ClockController {
 
 	private final ClockService clockService;
+	private final EventService eventService;
 	private final Clock clock;
 
 	@GetMapping
 	public String show(@AuthenticationPrincipal LoginUser login, Model model) {
 		model.addAttribute("status", clockService.status(login.getEmployeeId()));
 		model.addAttribute("now", LocalDateTime.now(clock));
+		// 出勤中は、その日の予定を画面に表示する(F17)
+		model.addAttribute("todayEvents", eventService.day(login.getEmployeeId(), LocalDate.now(clock)));
 		return "clock";
 	}
 

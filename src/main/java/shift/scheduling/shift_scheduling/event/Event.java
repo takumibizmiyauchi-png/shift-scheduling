@@ -46,18 +46,32 @@ public class Event {
 	@Column(nullable = false, length = 10)
 	private EventVisibility visibility;
 
+	@Column(length = 100)
+	private String location;
+
+	@Column(length = 1000)
+	private String memo;
+
+	/** 予定の種別(event_types)。付けない場合は空。 */
+	@Column
+	private Long eventTypeId;
+
 	public Event(Long employeeId, Long createdBy, LocalDateTime startAt, LocalDateTime endAt, String title,
 			EventVisibility visibility) {
 		this.employeeId = employeeId;
 		this.createdBy = createdBy;
-		change(startAt, endAt, title, visibility);
+		change(startAt, endAt, title, visibility, null, null, null);
 	}
 
-	public void change(LocalDateTime startAt, LocalDateTime endAt, String title, EventVisibility visibility) {
+	public void change(LocalDateTime startAt, LocalDateTime endAt, String title, EventVisibility visibility,
+			String location, String memo, Long eventTypeId) {
 		this.startAt = startAt;
 		this.endAt = endAt;
 		this.title = title;
 		this.visibility = visibility;
+		this.location = location;
+		this.memo = memo;
+		this.eventTypeId = eventTypeId;
 	}
 
 	/** 持ち主・登録者・全員公開のいずれかなら見られる。 */
