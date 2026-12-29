@@ -184,7 +184,7 @@ a.btn { text-decoration: none; display: inline-block; }
 .badge-draft { background: var(--color-muted); }
 .detail th { width: 14rem; }
 .form textarea { display: block; width: 100%; padding: 0.4rem; margin: 0.25rem 0 0.5rem; box-sizing: border-box; }
-.menu-item small.badge { margin-left: 0.5rem; }
+.menu-item small.badge { margin-left: 0.5rem; color: #fff; }
 
 .back { margin: 0 0 8px; font-size: 0.9rem; }
 
